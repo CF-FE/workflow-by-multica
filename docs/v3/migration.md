@@ -17,6 +17,25 @@ workflow-by-multica 是 V3 代码、契约、角色和协作资料的维护仓�
 
 排除 V1/V2 工作流、旧手册模板、已删除复盘、跨机首录和独立看护旧入口、平台整套部署、业务素材与私有配置。历史证据保留原提交。仓库迁入不更改线上挂载、原账、停令或验收状态，也不执行旧仓归档。
 
+## 切换后的现行入口
+
+2026-12-27，V3 新件按[协作方案 §3.2](project-collaboration-proposal.md#32-选择依赖和接续方式)和[凡人分工](../../deployment/workspace-prompts/fanren-project.txt)组织。任务依赖沿父子树传递，成果可按版本共享。独审不借用生产权限。下文首迁快照保留当时状态，后续变化以本节和 Git 记录为准。
+
+| 入口 | 切换结果 |
+|---|---|
+| 维护仓与记忆 | 工作流、契约和角色在本仓维护，平台服务与备份在 [multica-platform](https://github.com/CF-FE/multica-platform) 维护。Hindsight 显示名 workflow-by-multica，bank ID 仍为 multica-4-dot。原 Git 仓保留追溯。 |
+| 项目与平台 | [Decision Service 联调](https://github.com/CF-FE/decision-service/commit/1e43cbe2411b68ce4ecf2067d4fb6067a0019b39)已切至平台仓，[凡人项目](https://github.com/CF-FE/fanren-work/commit/1a9d2a1eaf024deb005f9074cd6390be29bc121e)保留业务资产和原卡选版。七份契约沿原知识页 ID 换源并核对一致。 |
+| 岗位与工具 | 协作 Skill 1.49.22、后端 0.17.3 和 Guard 1.0.25 沿原 ID 更新。Win [取包与独验](../../deployment/dsh-ops/fanren-skill-read.md)按岗位交付完整制作包或同版摘录，不再发放旧音频读本。 |
+| 验收 | 独立检出复验 322 项通过，5 项需要私有输入。Win 已按四岗五包隔离复验。取包核对不构成自然业务交付验收。混合制作脚本不向独审岗分发，缺获准核验入口时须标明未验。 |
+
+### 切换后的独立复核
+
+[指定评审](thread://01a2b5dd-4611-7581-95b1-048f26834a67)复核了[树形接续](project-collaboration-proposal.md#32-选择依赖和接续方式)、[四岗取包](../../deployment/dsh-ops/fanren-skill-read.md)和线上分工。上轮三项问题已处理。实际岗位能否独立履约，仍要由下一件符合授权的自然交付确认。
+
+1. 制作岗以当次身份取得本岗定版工具，独立制作、自检、交付和处理返修。
+2. 质量岗按[独验边界](../quality-review-methods.md#v3-独验边界)核对实物，用同版标准识别错件并复审。无错件样本时不虚报已验证识错。
+3. 父级核收后给下游定版输入。执行叶子无需催同级，局部换版不阻塞无关分支。不为验证发起生产或增加常设审批。
+
 ## 来源与范围复核
 
 | 来源 | 定版和处理 |
@@ -34,14 +53,14 @@ workflow-by-multica 是 V3 代码、契约、角色和协作资料的维护仓�
 
 | 风险 | 处理与证据 |
 |---|---|
-| 新件仍从旧仓取包 | [取包器](../../deployment/dsh-ops/fanren_skill_read.py)改用本仓完整提交、分岗路径和包摘要。Win 宿主切换时须为准备和运行指定同一份 `--revision`。旧件保留原缓存。V3 非制作岗仍用原核准音频读本，制作岗 0.6.1 单独核验。 |
+| 新件仍从旧仓取包 | [取包器](../../deployment/dsh-ops/fanren_skill_read.py)改用本仓完整提交、分岗路径和包摘要。Win 宿主切换时须为准备和运行指定同一份 `--revision`。旧件保留原缓存。首迁保留的旧音频读本已在 421af8e 退出取包。独验摘录来自同版制作包。 |
 | 只取 HEAD 丢失音频工具更新 | 工作树整包摘要 `4e38ff243059da0d87eb4bfeda7d5ebeaa859146768487031ea1386ff8bafe75` 与[发行工具](../../deployment/fanren-audio/local_release.py)一致。 |
 | 按旧文件名裁剪会破坏构建 | 416 保留 job_observer.py、first_episode.py、role_source.py、maintain.ps1 及构建适配。授权绑定置空，隔离测试使用虚构记录。按音频契约保留条件适用的单票核验和桥接，不恢复旧首录流程。 |
 | 两仓历史不相连，旧页无法按新仓祖先关系验证 | [同步程序](../../scripts/sync_contracts.py)首次仅接受同一 ID 的原版整页摘要，独立编辑拒绝覆盖。基线用旧脚本渲染，通用 4905618、台本 fe2da1d、其余五份 44ee964。后续仍核提交祖先及正文。 |
 
 先验能力、父级备料、专业岗独立交付、质量独验和父级核收沿用现行方案。统一三入口和分批验收仍属评审建议。本次不改业务契约。QA101 的历史结果与后续停令查[416 记录](../../deployment/fanren-audio/host416.md)和原卡，迁移不构成上岗或复产验收。
 
-## 离线验收与未验范围
+## 首迁时的离线验收与未验范围
 
 仅用本仓文件创建临时 Git 仓并独立克隆，按[根目录命令](../../README.md)及[五包命令](../../projects/fanren-work/MIGRATION.md)验证。318 项通过，其中协作与来源 93、岗位核读及独审 22、工作目录安全 33、受管配音 12、Node 22、项目 136。项目测试有一条 fontTools 弃用提示。另用本地 Git 代替远端验证两类稀疏检出和缓存复用。检查七份契约同提交渲染、岗位索引、相对链接、原页冲突拒绝和受管构建。
 

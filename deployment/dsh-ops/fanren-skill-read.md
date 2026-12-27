@@ -22,6 +22,10 @@
 - 每次调用按四岗、工作区、原生任务 ID 和宿主目录核验，检查 daemon 目录归属、受管环境、原卡的凡人项目绑定和活动 Run。仅接受宿主固定 CLI 及当次 Run 身份，失联或缺证拒绝。复用旧 workdir 仅适用于同卡同岗质量组长，并核当前 daemon 上下文。隔离审查根限 worktree。
 - 副本在本 Run 的 `fanren-skills/<包名>-<access>-<提交前12位>/`。缓存、原件或已交副本不符时停止，保留冲突现场。不要重用其他 Run 的副本。
 
+### 工具受限时
+
+整轨 verify 需要有效期内、无停令和撤销、全部分件核收齐备。只读查历史件按[质量小队的核验边界](../../docs/quality-review-methods.md#v3-独验边界)办理。复核不解停、不重录。独验摘录提供标准，不证明核验程序已可用。
+
 ## 宿主维护
 
 源码见 [fanren_skill_read.py](fanren_skill_read.py)。安装目录为 win-work 的 `%USERPROFILE%\.multica\integrations\fanren-skill-read`。MCP 命令采用本机 Python 3.11.15 绝对路径，参数 `-I -B -S` 和安装目录中的脚本绝对路径。不要固定 cwd，使用 Daemon 传入的任务工作树。业务脚本使用同目录下的独立 venv，Pillow 13.0.0、fontTools 4.69.1。未修改系统、DSH 或录音解释器。
