@@ -24,6 +24,17 @@ class Sources(unittest.TestCase):
         reader.verified(writer, audio, {audio: reader.AUDIO_PIN})
         self.assertNotEqual(writer, ROOT / reader.source_path(audio, "review"))
 
+    def test_dispatch_rules_agree(self):
+        for filename in ("docs/v3/project-collaboration-proposal.md",
+                         "skills/workspace-coordination/SKILL.md",
+                         "skills/multica-backend/SKILL.md",
+                         "deployment/workspace-prompts/fanren-project.txt"):
+            with self.subTest(file=filename):
+                rules = (ROOT / filename).read_text()
+                self.assertIn("同级不互设前置", rules)
+                self.assertIn("父级核收", rules)
+                self.assertNotIn("才设硬依赖", rules)
+
     def test_role_sources(self):
         base = ROOT / "roles/herdr-4-codexcloud/docs/worker-library/roles"
         index = json.loads((base / "index.json").read_bytes())

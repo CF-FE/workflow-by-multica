@@ -8,6 +8,8 @@
 
 ## 凡人项目当前执行口径
 
+**新件按[树形分工](project-collaboration-proposal.md#32-选择依赖和接续方式)办理。** 专业岗按授权使用本岗生产工具和项目 Skill，独审岗使用可独立验证同版结果的入口。旧卡按原号接回，不批量改边。下列修订号记录当时状态。
+
 2026-12-27，[专业岗独立履约](project-collaboration-proposal.md)已同步至[共享规范](http://10.207.56.3:3000/cloud-work/docs/2e44fbc1-b9f0-436c-b412-4df07900b8c1)修订 9、[项目入口](http://10.207.56.3:3000/cloud-work/docs/b6c1968b-62be-460c-b044-6f6a4742eb8d)修订 31 和 workspace-coordination 1.49.21（修订 195，原 19 个挂载均启用）。[项目分工](../../deployment/workspace-prompts/fanren-project.txt)已进入项目概览修订 7 及小队指令，8 份成员简报已核对。新项目按[项目级分工与资源配置](project-collaboration-proposal.md#项目分工与资源工具分配)创建。[建项入口](../../skills/multica-backend/SKILL.md#任务项目归属)同步至 0.17.2 修订 89，原 12 个挂载保持启用。同步不授予生产权限，岗位能力仍以实岗交付验收为准。
 
 旧篇章派工、跨机首录及独立看护流程退役。[三份历史复盘](https://github.com/CF-FE/multica-4-dot/tree/ddda1ca4d5828893203d5039815db302144d711f/docs/v3)和[原操作手册](https://github.com/CF-FE/multica-4-dot/tree/ddda1ca4d5828893203d5039815db302144d711f/deployment/fanren-audio)仅供追溯。保留原账、防重和失败证据。现行配音工具见[岗位入口](../../deployment/fanren-audio/host416.md)，验收状态查[原卡](http://10.207.56.3:3000/cloud-work/issues/CLOU-416)。
