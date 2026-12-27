@@ -6,7 +6,7 @@
 
 ### 日常备份与旧身份
 
-2026-12-23 启用 JP 协作服务统一备份。北京时间 08:05，JP 的 `jp-backup.timer` 通过 SQLite 在线备份读取生产账本，同时封装 OAuth、审批、Guard、目录和同机 T5 状态。08:20，Vultr 的 `jp-archive.timer` 验签并归档密文。只轮转新归档，保留最近 14 个成功日。恢复私钥由独立工作机保管。见[统一备份与隔离恢复](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/jp-backup/README.md)。
+2026-12-23 启用 JP 协作服务统一备份。北京时间 08:05，JP 的 `jp-backup.timer` 通过 SQLite 在线备份读取生产账本，同时封装 OAuth、审批、Guard、目录和同机 T5 状态。08:20，Vultr 的 `jp-archive.timer` 验签并归档密文。只轮转新归档，保留最近 14 个成功日。恢复私钥由独立工作机保管。见[统一备份与隔离恢复](https://github.com/CF-FE/multica-platform/blob/main/deployment/jp-backup/README.md)。
 
 Vultr 旧应用和定时器均已禁用。旧凭据、授权和迁移归档仅盘点，未在本轮撤销。轮换原生读取身份须覆盖共享该凭据的网关、目录同步器和审批读取端。恢复服务时先冻结写入，按最新账本对清审批、执行记录和签收回执，再启用唯一写者。
 
@@ -129,4 +129,4 @@ The existing confidential G8 OAuth route can transport a decision only when sepa
 
 ### Internal signoff via the dedicated OAuth client
 
-Use get_approval_connection(project_id) to read the live Guard delegation and server_tools. The connector permissions remain separate. Read the original review, candidate manifest and request before deciding. For an eligible pending item use decide_delegation(request_id, revision=1, choice, reason) with approve, return or escalate. Use get_delegation_receipt(project_id, request_id) to reconcile a timeout. A decision never grants production execution. If the connection is unverified, stop this action. Detailed operator instructions are in multica-4-dot/authorization/docs/delegation.md. G8 service identities default to three calendar years from the original mandate start (Asia/Shanghai). The fixed identity_expires_at is independent of OAuth token expiry and the ongoing business mandate. Stop at expiry. No rolling, automatic or periodic manual renewal.
+Use get_approval_connection(project_id) to read the live Guard delegation and server_tools. The connector permissions remain separate. Read the original review, candidate manifest and request before deciding. For an eligible pending item use decide_delegation(request_id, revision=1, choice, reason) with approve, return or escalate. Use get_delegation_receipt(project_id, request_id) to reconcile a timeout. A decision never grants production execution. If the connection is unverified, stop this action. Detailed operator instructions are in https://github.com/CF-FE/workflow-by-multica/blob/main/authorization/docs/delegation.md. G8 service identities default to three calendar years from the original mandate start (Asia/Shanghai). The fixed identity_expires_at is independent of OAuth token expiry and the ongoing business mandate. Stop at expiry. No rolling, automatic or periodic manual renewal.

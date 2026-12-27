@@ -46,7 +46,7 @@ python3 -IB "$guard" --register --execution "$EXECUTION_ID" --ab "$AB_PATH" \
 
 独立岗核原件及异议，管理员核验受信绑定及其变化。执行岗用当前原生 Run 留限定注记，评论触发沿真实父帖回复。服务在受管 prepare 时自动校验已登记的独立回件，和短票同事务记录本次核验，consume 再核。无需等管理员逐笔写表。缺有效独立回件时由原岗补，不能从挑战或执行人自述生成许可。
 
-按仓库 authorization/README.md 和 docs/multica-upgrade-checklist.md 核对服务绑定、数据库角色、连续性、版本与实际写者。升级前暂停消费并隔离演练备份恢复，恢复后核旧票失效、撤销留痕和原生权限。无法证明连续性则保持暂停。区分隔离正反例、实际只读接入和生产执行证据。
+按 CF-FE/multica-platform 的 authorization/README.md 和 docs/multica-upgrade-checklist.md 核对服务绑定、数据库角色、连续性、版本与实际写者。升级前暂停消费并隔离演练备份恢复，恢复后核旧票失效、撤销留痕和原生权限。无法证明连续性则保持暂停。区分隔离正反例、实际只读接入和生产执行证据。
 
 ### 样板登记的核验顺序
 

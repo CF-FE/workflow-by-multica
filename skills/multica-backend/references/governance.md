@@ -16,7 +16,7 @@ Guard 六项查询若返回 ok=false、read_status=unavailable，结果为 UNKNO
 
 普通单由已获权的 G8 按 get_job.project_receipt 原参数接续。已有在途不重复触发，结果未知同号查账，T5 受管单仍由 Worker 独写。负责人在原交接下具名回复原号与版本、依据、采用范围、阻断和下一步。缺回件不以投递或 Run 完成代签，不将核收视作许可。
 
-win-work DSH 隔离只选目录，不授新权。普通制作保留原路径。隔离只读原件，产物写本 Run 私有根。核真实工具、临时目录、连接和听审能力。`in_progress` 每次定向隔离委派（含同帖补件、复验）均按 workspace-coordination 的 [首行语法](../../workspace-coordination/references/coordination.md#小队派工和独立复审) 填本次真实 source，不能继承。`in_review` 非主责原生委派无需声明。
+win-work DSH 隔离只选目录，不授新权。普通制作保留原路径。隔离只读原件，产物写本 Run 私有根。核真实工具、临时目录、连接和听审能力。`in_progress` 每次定向隔离委派（含同帖补件、复验）均按 workspace-coordination 的 [首行语法](https://github.com/CF-FE/workflow-by-multica/blob/main/skills/workspace-coordination/references/coordination.md#小队派工和独立复审) 填本次真实 source，不能继承。`in_review` 非主责原生委派无需声明。
 
 在 get_authorization 读取当前实例的 delegation。none 仅表示该实例没有关联委托，not_collected、UNKNOWN、权限拒绝和服务故障分开记录。对照主体、当前与请求修订、状态和撤销影响，不推定获得审批或执行权。
 

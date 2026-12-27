@@ -6,6 +6,10 @@
 
 ## 开展一次交付
 
+任务依赖按树形组织。每个非根任务只认一个直接父级，父级向下给定版输入，子级向上交成果。同级不互设前置、不相互催办。需要另一支成果时，由共同父级核收后逐层供给，输入齐备再派工。就绪分支并行，缺件只停相关分支。
+
+专业工具和项目 Skill 随岗长期配备，生产调用权由对应专业岗独占。质量岗可查同版依据、用验收入口独验，负责人核收，均不代生产。共享硬件不转移权限。
+
 1. 按[协作方案](docs/v3/project-collaboration-proposal.md)和[服务职责](docs/service-responsibilities.md)确定交付目标、供给方、执行人、独审人和接收人。用[角色库](docs/role-library.md)、[运行时选型](docs/harness-role-guide.md)和[组队指南](docs/deploy/workspace-squad-onboarding.md)核对任岗条件。外部[角色原件](roles/README.md)仅供追溯。
 2. 按 [ADR-011](docs/v3/decisions/011-delivery-contracts.md)在原卡选定[通用契约](docs/v3/contracts/delivery.md)与项目契约。用[后端 Skill](skills/multica-backend/SKILL.md)建项，用[协作 Skill](skills/workspace-coordination/SKILL.md)派工、复审和接续。
 3. 参照[凡人项目](projects/fanren-work/README.md)核齐[六份专业契约](projects/fanren-work/docs/contracts/)、[五个岗位包](projects/fanren-work/skills/)和[分工](deployment/workspace-prompts/fanren-project.txt)。配音岗使用[受管入口](deployment/fanren-audio/host416.md)，独审和父级核收分别留证。

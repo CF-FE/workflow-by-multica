@@ -2,7 +2,7 @@
 name: authorization-guard
 description: 核对自部署 Multica 的受管动作、授权复用、撤销与执行回执。适用于授权查询、P023 资格登记、异常对账与升级验收。
 metadata:
-  version: "1.0.24"
+  version: "1.0.25"
 ---
 
 # Authorization Guard

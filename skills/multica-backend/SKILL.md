@@ -2,7 +2,7 @@
 name: multica-backend
 description: Inspect and operate authorized Multica instances with the CLI or REST API. Use for Issue, Run, workflow, runtime and inbox operations, Daemon verification, authentication troubleshooting, authorized wakeups and administration, or finding, creating, migrating and maintaining workspace Docs（知识库）.
 metadata:
-  version: "0.17.2"
+  version: "0.17.3"
 ---
 
 # Multica 后端接入
@@ -60,7 +60,7 @@ Win DSH 只读脱敏结构化附件用[工作树附件隔离](references/access.
 
 创建新项目或调整 Agent 的决策 MCP 分配后，按 `workspace-coordination` 核原生项目 UUID、负责人任命、实际服务身份和项目授权。腾讯 `cloud-work` 纳入策略的项目由服务核原生 Agent 任命及已绑定的独立身份，派生 v2 `register`；缺项交有权管理员处理。决策请求用真实项目 UUID，是否走 v2 按本项目场景发布及宿主绑定核实。普通项目建单、执行和复审沿原工作流办理。
 
-按 workspace-coordination 查重并拆独立交付。用 `issue create --project <项目> --parent <父卡>` 关联直接父卡，待放行用 `--status backlog`。逐卡核 `project_id`、`parent_issue_id`、主责、状态、依赖及在途，用 `issue children` 对父卡清单。`--blocked-by` 仅表达真实前置，解除后仍须核交件与许可。
+按 workspace-coordination 查重并拆独立交付。用 `issue create --project <项目> --parent <父卡>` 关联直接父卡，待放行用 `--status backlog`。逐卡核 `project_id`、`parent_issue_id`、主责、状态、依赖及在途，用 `issue children` 对父卡清单。任务依赖按树形组织。每个非根任务只认一个直接父级，父级向下给定版输入，子级向上交成果。同级不互设前置、不相互催办。需要另一支成果时，由共同父级核收后逐层供给，输入齐备再派工。就绪分支并行，缺件只停相关分支。存量 `--blocked-by` 解除后仍须核交件与许可。
 
 项目专责查概览。`backlog` 和 `--no-start` 不证明接手。每轮按交付目标核原生阻塞、许可、在途和实物。未结核实际下一手或原请示与回程，`/note` 不代替送达。优先复用原生事件，缺可靠回程才补一次有界复查。到期查原号，勿凭无 Run 或等待状态派工。
 
