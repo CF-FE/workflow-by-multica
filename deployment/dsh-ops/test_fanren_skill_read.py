@@ -17,49 +17,108 @@ class SkillRead(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.base = Path(tmp.name).resolve()
-        self.cache = self.base / "source"
+        self.cache = self.base / ("a" * 40)
         self.cache.mkdir()
-        self.name = "fanren-script"
-        self.files = {"SKILL.md": "编剧".encode(), "scripts/test.py": b"raise Exception"}
-        reader.materialize(self.cache / self.name, self.files)
+        self.name = "fanren-assembly"
         self.run_dir = self.base / "multica_workspaces/cloud-work-bb5c5700b1af/clou-282-1234567890ab/worktree"
         self.run_dir.mkdir(parents=True)
-        digest = hashlib.sha256(b"".join(k.encode() + b"\0" + hashlib.sha256(v).digest()
-                                        for k, v in self.files.items())).hexdigest()
-        for override in (patch.object(reader, "REV", "a" * 40), patch.object(reader, "CACHE", self.cache),
-                         patch.dict(reader.PINS, {self.name: digest}),
-                         patch.object(Path, "home", return_value=self.base),
-                         patch.object(Path, "cwd", return_value=self.run_dir),
-                         patch.dict(os.environ, {"MULTICA_AGENT_ID": next(iter(reader.AGENTS)),
-                                                 "MULTICA_TASK_ID": "test-1234567890ab"})):
-            override.start()
-            self.addCleanup(override.stop)
+        self.task = "12345678-0000-0000-0000-1234567890ab"
+        self.issue = "12345678-0000-0000-0000-1234567890cd"
+        self.owner = dict(workspace_id=reader.WORKSPACE, task_id=self.task)
+        self.meta = dict(managed_by="multica-daemon-managed-env", workspace_id=reader.WORKSPACE,
+                         issue_id=self.issue)
+        self.card = dict(id=self.issue, workspace_id=reader.WORKSPACE, project_id=reader.PROJECT)
+        self.run = dict(id=self.task, status="running", issue_id=self.issue, workspace_id=reader.WORKSPACE)
+        self.enterContext(patch.object(reader, "REV", self.cache.name))
+        self.enterContext(patch.object(reader, "CACHE", self.cache))
+        self.enterContext(patch.dict(reader.PINS))
+        self.enterContext(patch.object(Path, "home", return_value=self.base))
+        self.enterContext(patch.object(Path, "cwd", return_value=self.run_dir))
+        self.enterContext(patch.dict(os.environ, MULTICA_TASK_ID=self.task, MULTICA_WORKSPACE_ID=reader.WORKSPACE))
+        self.enterContext(patch.object(reader, "native", side_effect=self.native))
+        self.bind(reader.OUTPUT_AGENT)
+        for name in reader.PINS:
+            text = ["# Production", "private production method", *reader.EXAMPLES.get(name, ())]
+            for title in reader.SECTIONS[name]:
+                text.extend(("## " + title, "review steps"))
+            files = {"SKILL.md": ("\n".join(text) + "\n").encode(), "scripts/test.py": b"raise Exception"}
+            if name == "fanren-subtitle":
+                files["scripts/check_srt.py"] = b"# read only"
+            reader.materialize(self.cache / name, files)
+            reader.PINS[name] = hashlib.sha256(b"".join(k.encode() + b"\0" + hashlib.sha256(v).digest()
+                                             for k, v in sorted(files.items()))).hexdigest()
+            if name == self.name:
+                self.files = files
+
+    def bind(self, agent):
+        os.environ["MULTICA_AGENT_ID"] = agent
+        self.run["agent_id"] = self.meta["agent_id"] = agent
+        (self.run_dir.parent / ".task_owner").write_text(json.dumps(self.owner))
+        (self.run_dir.parent / ".managed_env.json").write_text(json.dumps(self.meta))
+
+    def native(self, *args):
+        if args == ("get", self.issue):
+            return self.card
+        self.assertEqual(args, ("runs", self.issue, "--active"))
+        return [self.run]
 
     def call(self, **params):
         return reader.answer({"method": "tools/call",
                               "params": {"name": "read_fanren_skill", "arguments": params}})
 
-    def test_only_audio_writer_receives_new_audio(self):
-        name = "fanren-audio"
-        latest = self.cache.with_name(reader.REV + "-writer") / name
-        reader.materialize(self.cache / name, self.files)
-        pin = reader.PINS[self.name]
-        with patch.dict(reader.PINS, {name: pin}), patch.object(reader, "AUDIO_PIN", pin):
-            for agent in reader.AGENTS - {reader.AUDIO_AGENT}:
-                with patch.dict(os.environ, {"MULTICA_AGENT_ID":agent}):
-                    self.assertEqual(json.loads(self.call(skill=name)["content"][0]["text"])["commit"], reader.REV)
-            with patch.dict(os.environ, {"MULTICA_AGENT_ID":reader.AUDIO_AGENT}):
-                self.assertTrue(self.call(skill=name)["isError"])
-                latest.parent.mkdir()
-                reader.materialize(latest, self.files)
-                r = json.loads(self.call(skill=name)["content"][0]["text"])
-                self.assertEqual(r["commit"], reader.REV)
-                self.assertEqual(r["repository"], "CF-FE/workflow-by-multica")
-                self.assertEqual(r["source"], "projects/fanren-work/skills/fanren-audio")
-                self.assertTrue(r["directory"].endswith(reader.REV[:12]))
-                self.assertEqual(json.loads(self.call(skill=self.name)["content"][0]["text"])["commit"], reader.REV)
-                (latest / "SKILL.md").write_bytes(b"changed")
-                self.assertTrue(self.call(skill=name)["isError"])
+    def test_all_four_roles_and_dual_output_assignment(self):
+        for agent in reader.PACKAGES:
+            self.bind(agent)
+            for name in reader.PINS:
+                with self.subTest(agent=agent, skill=name):
+                    r = json.loads(self.call(skill=name)["content"][0]["text"])
+                    self.assertEqual(r["commit"], reader.REV)
+                    self.assertEqual(r["repository"], "CF-FE/workflow-by-multica")
+                    self.assertEqual(r["source"], "projects/fanren-work/skills/" + name)
+                    full = ((agent == reader.AUDIO_AGENT and name == "fanren-audio")
+                            or (agent == reader.OUTPUT_AGENT and name in ("fanren-subtitle", "fanren-assembly")))
+                    self.assertEqual(r["access"], "full" if full else "review")
+                    self.assertEqual("scripts/test.py" in r["sha256"], full)
+                    if not full:
+                        expected = {"SKILL.md"}
+                        if name == "fanren-subtitle":
+                            expected.add("scripts/check_srt.py")
+                        self.assertEqual(set(r["sha256"]), expected)
+                        text = (self.run_dir / r["directory"] / "SKILL.md").read_text(encoding="utf-8")
+                        self.assertIn("review steps", text)
+                        self.assertNotIn("private production method", text)
+                        if name == "fanren-audio":
+                            self.assertIn("review_listen.py", text)
+                            self.assertIn("station.py verify", text)
+
+    def test_missing_or_false_identity_never_materializes(self):
+        for key in ("MULTICA_AGENT_ID", "MULTICA_TASK_ID", "MULTICA_WORKSPACE_ID"):
+            with patch.dict(os.environ):
+                del os.environ[key]
+                self.assertTrue(self.call(skill=self.name)["isError"])
+        for agent in (reader.AUDIO_AGENT, reader.REVIEW_LEAD):
+            with patch.dict(os.environ, MULTICA_AGENT_ID=agent):
+                self.assertTrue(self.call(skill=self.name)["isError"])
+        with patch.dict(os.environ, MULTICA_TASK_ID="ffffffff-0000-0000-0000-1234567890ab"):
+            self.assertTrue(self.call(skill=self.name)["isError"])
+        self.assertEqual(list(self.run_dir.iterdir()), [])
+
+    def test_foreign_inactive_or_unavailable_native_run(self):
+        for row, keys in ((self.card, self.card.keys()), (self.run, [*self.run, "work_dir"])):
+            for key in list(keys):
+                with patch.dict(row, {key: "other"}):
+                    self.assertTrue(self.call(skill=self.name)["isError"])
+        with patch.object(reader, "native", side_effect=OSError("offline")):
+            self.assertTrue(self.call(skill=self.name)["isError"])
+        self.assertEqual(list(self.run_dir.iterdir()), [])
+
+    def test_wrong_revision_or_modified_full_package_cannot_yield_review(self):
+        self.bind(reader.REVIEW_LEAD)
+        with patch.object(reader, "REV", "b" * 40):
+            self.assertTrue(self.call(skill=self.name)["isError"])
+        (self.cache / self.name / "scripts/test.py").write_bytes(b"changed")
+        self.assertTrue(self.call(skill=self.name)["isError"])
+        self.assertEqual(list(self.run_dir.iterdir()), [])
 
     def test_squad_workdir_and_out_of_scope_siblings(self):
         directory = self.run_dir.with_name("workdir")
@@ -71,7 +130,7 @@ class SkillRead(unittest.TestCase):
             self.assertEqual((path / "SKILL.md").read_bytes(), self.files["SKILL.md"])
             with patch.dict(os.environ, {"MULTICA_TASK_ID": "wrong-000000000000"}):
                 self.assertTrue(self.call(skill=self.name)["isError"])
-        self.assertEqual(relative, "fanren-skills/" + self.name + "-" + reader.REV[:12])
+        self.assertEqual(relative, "fanren-skills/" + self.name + "-full-" + reader.REV[:12])
         worker = self.call(skill=self.name)
         self.assertEqual(relative, json.loads(worker["content"][0]["text"])["directory"])
         for bad in (directory.parent, directory / "nested", directory.with_name("workdir2"),
@@ -86,17 +145,19 @@ class SkillRead(unittest.TestCase):
         agent = "ebe008e0-c3bf-455a-856c-453dcd34d0bd"
         ws = "e25be43b-82b6-419d-9085-bb5c5700b1af"
         owner = dict(workspace_id=ws, task_id="12345678-0000-0000-0000-1234567890ab")
-        meta = dict(managed_by="multica-daemon-managed-env", workspace_id=ws, agent_id=agent, issue_id="case")
-        context = dict(managed_by="multica-daemon-task", agent_id=agent, issue_id="case")
+        meta = dict(managed_by="multica-daemon-managed-env", workspace_id=ws, agent_id=agent, issue_id=self.issue)
+        context = dict(managed_by="multica-daemon-task", agent_id=agent, issue_id=self.issue)
         files = [(directory.parent / ".task_owner", owner),
                  (directory.parent / ".managed_env.json", meta),
                  (directory / ".multica/daemon_task_context.json", context)]
+        self.run["agent_id"] = agent
+        self.run["id"] = "12345678-0000-0000-0000-ffffffffffff"
         for path, item in files:
             path.write_text(json.dumps(item))
         with patch.object(Path, "cwd", return_value=directory), patch.dict(os.environ, {
             "MULTICA_TASK_ID":"12345678-0000-0000-0000-ffffffffffff",
             "MULTICA_AGENT_ID":agent, "MULTICA_WORKSPACE_ID":ws}):
-            self.assertEqual(reader.run_directory(), directory)
+            self.assertEqual(reader.run_directory(), (directory, agent))
             for path, item in files:
                 for key in item:
                     path.write_text(json.dumps({**item, key: "other"}))

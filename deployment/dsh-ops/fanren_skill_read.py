@@ -8,10 +8,14 @@ import secrets
 import subprocess
 import sys
 import tempfile
+from uuid import UUID
 
 
 REV = None  # Supplied by the host at launch, never by the calling Run.
-AUDIO_PIN = "4e38ff243059da0d87eb4bfeda7d5ebeaa859146768487031ea1386ff8bafe75"
+WORKSPACE = "e25be43b-82b6-419d-9085-bb5c5700b1af"
+PROJECT = "be3d81b3-9bbd-4b58-98f6-6180911cea96"
+OUTPUT_AGENT = "189a1c3e-0601-4926-94a9-43ddb51cbc15"
+REVIEW_LEAD = "ebe008e0-c3bf-455a-856c-453dcd34d0bd"
 AUDIO_AGENT = "956acca2-b8a6-4c52-92fa-3718de77abb7"
 REMOTE = "git@github.com:CF-FE/workflow-by-multica.git"
 PINS = {
@@ -19,20 +23,24 @@ PINS = {
     "fanren-assembly": "822c825ee9192a072b279a469e0e9879fe0771a72d57418c0a868f7581d0fcb1",
     "fanren-subtitle": "ac8818326952aea43e97c4fad6ea8e0425cc7b8dca4ca6466971220a2385ce67",
     "fanren-visual": "e993e3083aa3e276b31265e4c024a170c25f97bcf9d213a3a5ece84ff7fb4a11",
-    "fanren-audio": "9c41410f25db9bc52d4a5ff1d937a7d4ed99542aeb82ac2cbb71592ba1b2261e",
+    "fanren-audio": "4e38ff243059da0d87eb4bfeda7d5ebeaa859146768487031ea1386ff8bafe75",
 }
-AGENTS = {AUDIO_AGENT, "189a1c3e-0601-4926-94a9-43ddb51cbc15",
-          "ebe008e0-c3bf-455a-856c-453dcd34d0bd", "57fee1c5-429c-4f28-86a6-1194def8b3bd"}
+PACKAGES = {
+    AUDIO_AGENT: {"fanren-audio"},
+    OUTPUT_AGENT: {"fanren-subtitle", "fanren-assembly"},
+    REVIEW_LEAD: set(),
+    "57fee1c5-429c-4f28-86a6-1194def8b3bd": set(),
+}
 TOOL = {"name": "read_fanren_skill",
         "description": "Read the role-pinned CF-FE/workflow-by-multica Skill. Check the returned commit. "
-                       "Read the local copy in directory. Use python_executable with -B for its scripts. "
+                       "Check access first. Review copies exclude production tools. Read SKILL.md in directory. "
                        "Returns SHA256 per file. No script execution or repository writes.",
         "inputSchema": {"type": "object", "properties": {"skill": {"type": "string", "enum": list(PINS)}},
                         "required": ["skill"], "additionalProperties": False}}
 CACHE = None
 
 
-def verified(root, name, pins=PINS):
+def contents(root):
     if root.resolve() != root or not root.is_dir():
         raise ValueError("missing or redirected package")
     data = {}
@@ -41,6 +49,11 @@ def verified(root, name, pins=PINS):
             raise ValueError("redirected package entry")
         if path.is_file():
             data[path.relative_to(root).as_posix()] = path.read_bytes()
+    return data
+
+
+def verified(root, name, pins=PINS):
+    data = contents(root)
     digest = hashlib.sha256()
     for key in sorted(data):
         digest.update(key.encode() + b"\0" + hashlib.sha256(data[key]).digest())
@@ -49,19 +62,13 @@ def verified(root, name, pins=PINS):
     return data
 
 
-def prepare():
-    """Host-side provisioning only. Never pass the SSH identity to a Run."""
-    _prepare(REV, PINS, CACHE, "review")
-    _prepare(REV, {"fanren-audio": AUDIO_PIN}, CACHE.with_name(REV + "-writer"), "writer")
-
-
-def source_path(name, role):
-    if name == "fanren-audio" and role == "review":
-        return "deployment/dsh-ops/review/" + name
+def source_path(name):
     return "projects/fanren-work/skills/" + name
 
 
-def _prepare(rev, pins, cache, role):
+def prepare():
+    """Host-side provisioning only. Never pass the SSH identity to a Run."""
+    rev, pins, cache = REV, PINS, CACHE
     if cache.exists():
         for name in pins:
             verified(cache / name, name, pins)
@@ -82,65 +89,121 @@ def _prepare(rev, pins, cache, role):
         run("init", "-q")
         run("remote", "add", "origin", REMOTE)
         run("fetch", "--no-tags", "--depth=1", "--filter=blob:none", "origin", rev)
-        run("sparse-checkout", "set", "--no-cone", *("/"+source_path(k, role)+"/" for k in pins))
+        run("sparse-checkout", "set", "--no-cone", *("/"+source_path(k)+"/" for k in pins))
         run("checkout", "--detach", rev)
         source = Path(tmp)
         for name in pins:
-            verified(source / source_path(name, role), name, pins)
+            verified(source / source_path(name), name, pins)
         # A rename from a private Windows tempfile retains its restricted ACL.
         # Copy only verified bytes to a new directory inheriting the integration ACL.
         stage = cache.parent / ("prepare-" + secrets.token_hex(8))
         stage.mkdir()
         for name in pins:
-            materialize(stage / name, verified(source / source_path(name, role), name, pins))
+            materialize(stage / name, verified(source / source_path(name), name, pins))
         stage.rename(cache)
 
 
-def resumed_leader(cwd, agent, task):
-    # v0.17.1 keeps the original .task_owner when resuming the leader session.
-    # Check the daemon's two independent bindings, never a caller-supplied path.
-    if (cwd.name != "workdir" or agent != "ebe008e0-c3bf-455a-856c-453dcd34d0bd"
-            or not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", task)):
-        return False
-    ws = "e25be43b-82b6-419d-9085-bb5c5700b1af"
-    if os.getenv("MULTICA_WORKSPACE_ID") != ws:
-        return False
+def marker(path):
+    if path.resolve() != path or not path.is_file():
+        raise ValueError("missing or redirected daemon marker")
+    obj = json.loads(path.read_bytes())
+    if not isinstance(obj, dict):
+        raise ValueError("invalid daemon marker")
+    return obj
 
-    def marker(path):
-        if path.resolve() != path or not path.is_file():
-            raise ValueError("missing or redirected daemon marker")
-        obj = json.loads(path.read_bytes())
-        if not isinstance(obj, dict):
-            raise ValueError("invalid daemon marker")
-        return obj
 
-    owner = marker(cwd.parent / ".task_owner")
-    env = marker(cwd.parent / ".managed_env.json")
-    ctx = marker(cwd / ".multica/daemon_task_context.json")
-    return (owner.get("workspace_id") == env.get("workspace_id") == ws
-            and str(owner.get("task_id", ""))[-12:] == cwd.parent.name[-12:]
-            and env.get("managed_by") == "multica-daemon-managed-env"
-            and ctx.get("managed_by") == "multica-daemon-task"
-            and env.get("agent_id") == ctx.get("agent_id") == agent
-            and bool(env.get("issue_id")) and env["issue_id"] == ctx.get("issue_id"))
+def uid(value):
+    if not isinstance(value, str) or str(UUID(value)) != value or not UUID(value).int:
+        raise ValueError("invalid task or issue ID")
+    return value
+
+
+def native(*args):
+    cli = Path.home() / ".multica/bin/multica.exe"
+    if (Path(os.getenv("MULTICA_CLI_PATH", "")) != cli or cli.resolve(strict=True) != cli
+            or not os.getenv("MULTICA_TOKEN", "").startswith("mat_")):
+        raise ValueError("native Run credentials required")
+    result = subprocess.run([str(cli), "--workspace-id", WORKSPACE, "issue", *args, "--output", "json"],
+                            check=True, timeout=10, stdin=subprocess.DEVNULL, capture_output=True)
+    return json.loads(result.stdout)
 
 
 def run_directory():
-    cwd = Path.cwd().resolve()
+    agent = os.environ["MULTICA_AGENT_ID"]
+    task = uid(os.environ["MULTICA_TASK_ID"])
+    if agent not in PACKAGES or os.environ["MULTICA_WORKSPACE_ID"] != WORKSPACE:
+        raise ValueError("unassigned agent or workspace")
+    cwd = Path.cwd()
     roots = (Path.home() / "multica_workspaces", Path.home() / "AppData/Local/MulticaReview/runs")
-    # Native squad review runs use workdir (no repository checkout).
     root = cwd.parent.parent.parent
-    if (root not in roots or cwd.parent.parent.name != "cloud-work-bb5c5700b1af"
+    if (cwd.resolve(strict=True) != cwd or root not in roots
+            or cwd.parent.parent.name != "cloud-work-bb5c5700b1af"
             or not re.fullmatch(r"clou-\d+-[a-f0-9]{12}", cwd.parent.name)
             or not (cwd.name == "worktree" or (root == roots[0] and cwd.name == "workdir"))):
         raise ValueError("expected an isolated cloud-work Run directory")
-    agent = os.getenv("MULTICA_AGENT_ID")
-    task = os.getenv("MULTICA_TASK_ID")
-    if agent and agent not in AGENTS:
-        raise ValueError("unassigned agent")
-    if task and not cwd.parent.name.endswith("-"+task[-12:]) and not resumed_leader(cwd, agent, task):
-        raise ValueError("Run directory mismatch")
-    return cwd
+    owner = marker(cwd.parent / ".task_owner")
+    env = marker(cwd.parent / ".managed_env.json")
+    issue = uid(env["issue_id"])
+    original = uid(owner["task_id"])
+    if (owner["workspace_id"] != WORKSPACE or env["workspace_id"] != WORKSPACE
+            or env["managed_by"] != "multica-daemon-managed-env" or env["agent_id"] != agent
+            or not cwd.parent.name.endswith("-" + original[-12:])):
+        raise ValueError("daemon identity mismatch")
+    # Only the review leader may resume a managed squad workspace from an earlier Run.
+    if original != task:
+        ctx = marker(cwd / ".multica/daemon_task_context.json")
+        if (agent != REVIEW_LEAD or cwd.name != "workdir" or ctx["agent_id"] != agent
+                or ctx["managed_by"] != "multica-daemon-task" or ctx["issue_id"] != issue):
+            raise ValueError("Run directory mismatch")
+    card = native("get", issue)
+    if (card["id"] != issue or card["workspace_id"] != WORKSPACE or card["project_id"] != PROJECT):
+        raise ValueError("wrong project")
+    runs = [row for row in native("runs", issue, "--active") if row["id"] == task]
+    if (len(runs) != 1 or runs[0]["agent_id"] != agent or runs[0]["workspace_id"] != WORKSPACE
+            or runs[0]["issue_id"] != issue or runs[0]["status"] != "running"
+            or (runs[0].get("work_dir") and Path(runs[0]["work_dir"]) != cwd)):
+        raise ValueError("inactive or foreign Run")
+    return cwd, agent
+
+
+# Exact source sections and command examples are pinned by the full package hash.
+SECTIONS = {
+    "fanren-script": ("5. 质量岗独验与负责人冻结",),
+    "fanren-audio": ("6. 质量岗独验",),
+    "fanren-visual": ("4. 验图：先单张，再并排",),
+    "fanren-subtitle": ("只读检查", "质量岗独验"),
+    "fanren-assembly": ("质量岗独验",),
+}
+EXAMPLES = {
+    "fanren-visual": ("- `python scripts/cover.py verify ",),
+    "fanren-subtitle": ('python3 "$S/subtitle.py" check ',),
+    "fanren-assembly": ('python3 "$S/assemble.py" check ', 'python3 "$S/assemble.py" restore '),
+}
+
+
+def review_files(name, data):
+    text = data["SKILL.md"].decode()
+    parts = [f"# {name} · 同版验收摘录",
+             "只核原卡指定的同版原件。以下混合程序的命令仅供核对验收方法，未随摘录发放。"
+             "仅使用已获准的独验入口，缺项向父级报告未验范围，不借生产身份或代制作。"]
+    result = {}
+    if name == "fanren-audio":
+        parts.append(r"""整轨在受管环境使用 `station.py verify --mp3-sha256 <原帖摘要>`，须已核收全部分件。
+单段 WAV 按原卡另取摘要，在 Win 受管独听环境用
+`$HOME\.multica\integrations\dsh\review_listen.py --single-only --clip <原件> <原帖摘要>`。
+技术核验不替代实听。""")
+    elif name == "fanren-subtitle":
+        result["scripts/check_srt.py"] = data["scripts/check_srt.py"]
+    for prefix in EXAMPLES.get(name, ()):
+        line, = [line for line in text.splitlines() if line.startswith(prefix)]
+        parts.append(line if prefix.startswith("- ") else "`" + line + "`")
+    for heading in SECTIONS[name]:
+        heading_line = "## " + heading + "\n"
+        if text.count(heading_line) != 1:
+            raise ValueError("missing or ambiguous review section")
+        parts.append(heading_line + text.split(heading_line)[1].split("\n## ", 1)[0].strip())
+    result["SKILL.md"] = ("\n\n".join(parts) + "\n").encode()
+    return result
 
 
 def materialize(target, data):
@@ -156,13 +219,14 @@ def materialize(target, data):
 def read_skill(name):
     if name not in PINS:
         raise ValueError("unknown skill")
-    cwd = run_directory()
-    if not REV:
-        raise ValueError("host revision required")
-    rev, cache, pins = REV, CACHE, PINS
-    if name == "fanren-audio" and os.getenv("MULTICA_AGENT_ID") == AUDIO_AGENT:
-        cache, pins = CACHE.with_name(REV + "-writer"), {name: AUDIO_PIN}
-    data = verified(cache / name, name, pins)
+    cwd, agent = run_directory()
+    if not REV or not re.fullmatch("[0-9a-f]{40}", REV) or not CACHE or CACHE.name != REV:
+        raise ValueError("pinned host revision required")
+    rev = REV
+    data = verified(CACHE / name, name)
+    access = "full" if name in PACKAGES[agent] else "review"
+    if access == "review":
+        data = review_files(name, data)
     # The runtime can checkpoint a Run's worktree and check it out again with
     # different line endings. Keep these exact bytes out of those checkpoints.
     scratch = cwd / "fanren-skills"
@@ -173,13 +237,15 @@ def read_skill(name):
     ignore = scratch / ".gitignore"
     if ignore.resolve() != ignore or ignore.read_bytes() != b"*\n":
         raise ValueError("unexpected Run scratch directory")
-    target = scratch / (name + ("-writer" if cache != CACHE else "") + "-" + rev[:12])
+    target = scratch / f"{name}-{access}-{rev[:12]}"
     if not target.exists():
         materialize(target, data)
-    copy = verified(target, name, pins)
-    return dict(repository="CF-FE/workflow-by-multica", commit=rev, source=source_path(name, "review" if cache == CACHE else "writer"), skill=name, directory=target.relative_to(cwd).as_posix(),
+    if contents(target) != data:
+        raise ValueError("Run copy differs from approved files")
+    return dict(repository="CF-FE/workflow-by-multica", commit=rev, source=source_path(name),
+                skill=name, access=access, directory=target.relative_to(cwd).as_posix(),
                 python_executable=str(CACHE.parent / "venv/Scripts/python.exe"),
-                sha256={k:hashlib.sha256(v).hexdigest() for k,v in copy.items()})
+                sha256={k:hashlib.sha256(v).hexdigest() for k,v in data.items()})
 
 
 def answer(message):

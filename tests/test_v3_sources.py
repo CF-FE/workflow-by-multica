@@ -18,11 +18,19 @@ class Sources(unittest.TestCase):
     def test_pinned_packages(self):
         self.assertEqual(reader.REMOTE, f"git@github.com:CF-FE/{sync.REPOSITORY}.git")
         for name in reader.PINS:
-            reader.verified(ROOT / reader.source_path(name, "review"), name)
-        audio = "fanren-audio"
-        writer = ROOT / reader.source_path(audio, "writer")
-        reader.verified(writer, audio, {audio: reader.AUDIO_PIN})
-        self.assertNotEqual(writer, ROOT / reader.source_path(audio, "review"))
+            with self.subTest(skill=name):
+                original = reader.verified(ROOT / reader.source_path(name), name)
+                files = reader.review_files(name, original)
+                self.assertEqual(set(files) - {"SKILL.md"},
+                                 {"scripts/check_srt.py"} if name == "fanren-subtitle" else set())
+                for section in reader.SECTIONS[name]:
+                    self.assertIn(section, files["SKILL.md"].decode())
+                if name == "fanren-audio":
+                    self.assertIn(b'0.6.1', original["SKILL.md"])
+                    self.assertIn(b"station.py verify", files["SKILL.md"])
+                    self.assertNotIn(b"station.py produce", files["SKILL.md"])
+                if name == "fanren-subtitle":
+                    self.assertEqual(files["scripts/check_srt.py"], original["scripts/check_srt.py"])
 
     def test_dispatch_rules_agree(self):
         for filename in ("docs/v3/project-collaboration-proposal.md",

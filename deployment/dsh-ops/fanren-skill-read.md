@@ -6,19 +6,29 @@
 
 ## 岗位调用
 
-1. 用 `read_fanren_skill`，唯一参数 `skill` 取 `fanren-script`、`fanren-audio`、`fanren-visual`、`fanren-subtitle` 或 `fanren-assembly`。核返回的 `commit` 与原卡定版一致。读本次 `directory` 下的 `SKILL.md`，按本岗取用。
-2. 以返回的 `python_executable` 运行本包脚本。PowerShell 当前进程先设 `[Console]::OutputEncoding=[System.Text.Encoding]::UTF8` 和 `$env:PYTHONUTF8='1'`，让测试派生的 Python 同样使用 UTF-8。用 `-X utf8 -B` 启动。只测入口时用 `--help`，实作复验要另核同版模拟原件、回执和退出码。工作区不同 Run 的副本不通用。人在原卡核实际产物与授权，工具不调用生产。
-3. 所有岗位统一使用当前 Run 根下的 `fanren-skills/<包名>-<提交前12位>/`，以返回的 directory 为准。Multica 0.17.1 的[队长任务跳过本地资源](https://github.com/multica-ai/multica/blob/bfdc2dcd86e9fbc7831f6d7e42c570aa1a876f5b/server/internal/daemon/local_directory.go#L122)，宿主根为 workdir，制作岗的项目工作树为 worktree。保留平台根和原有隔离边界，专用 MulticaReview 仍只接受 worktree。遇到目录冲突、原件校验失败，先核版本、缓存和本次路径，不改名、不覆盖、不借用旧 Run。存量副本交平台回收。
+用 `read_fanren_skill`，唯一参数 `skill` 取 `fanren-script`、`fanren-audio`、`fanren-visual`、`fanren-subtitle` 或 `fanren-assembly`。先核返回的 `commit` 和 `source` 与原卡选版一致，再核 `access`、`directory` 和逐件 `sha256`。取到程序不授予任何业务动作。
 
-队长续办同一张卡时，平台可复用首次创建的 workdir。目录后缀不等于本次 Run ID 时，只对已绑定的质量组长核验原目录所有者、工作区、受管环境和当前任务上下文的同卡同岗标记。标记缺失、重定向或冲突即拒绝。只复验原提交 Skill 字节，业务交件另按本次原卡取证。原生 worktree 不走该例外。
+| Win 岗位 | full 完整岗位包 | review 同版验收摘录 |
+|---|---|---|
+| 音频制作 | 音频 0.6.1 | 其他四类 |
+| 产物处理 | 字幕和装配，分件任责 | 其他三类 |
+| 质量审查员、质量审核员 | 无 | 全部五类 |
+
+编剧、视觉设计师在其他宿主任责。此入口不向任何 Win 岗位发放完整台本或视觉包。所有摘录均从同一提交的完整包验摘要后提取，独审岗不领用生产包或生产权限。旧 0.2.4 音频读本不再下发。
+
+- `full` 在原卡授权内按当前目录的 SKILL.md 执行。用返回的 `python_executable` 及 `-X utf8 -B`，PowerShell 按需设 `[Console]::OutputEncoding=[System.Text.Encoding]::UTF8` 和 `$env:PYTHONUTF8='1'`。音频生产仅限受管安装版。
+- `review` 只含各包 SKILL.md 中独验所需章节及核验方法。字幕另附同版 `scripts/check_srt.py`，只能核正文和时码。音频按[受管整轨核验](../fanren-audio/host416.md)使用 `station.py verify --mp3-sha256` 和独立取得的摘要，单槽按[独听指引](audio-review-instructions.md)用 `review_listen.py`。整轨核验需要所有分件核收，不能替代实听。
+- 台本、视觉、音频、字幕和装配的混合程序同时有制作功能，摘录内的命令供核对验法，不分发这些脚本。未部署相应的独验入口时，把未验项和影响交父级解决，不得借用生产身份或将自检视作独验。
+- 每次调用按四岗、工作区、原生任务 ID 和宿主目录核验，检查 daemon 目录归属、受管环境、原卡的凡人项目绑定和活动 Run。仅接受宿主固定 CLI 及当次 Run 身份，失联或缺证拒绝。复用旧 workdir 仅适用于同卡同岗质量组长，并核当前 daemon 上下文。隔离审查根限 worktree。
+- 副本在本 Run 的 `fanren-skills/<包名>-<access>-<提交前12位>/`。缓存、原件或已交副本不符时停止，保留冲突现场。不要重用其他 Run 的副本。
 
 ## 宿主维护
 
 源码见 [fanren_skill_read.py](fanren_skill_read.py)。安装目录为 win-work 的 `%USERPROFILE%\.multica\integrations\fanren-skill-read`。MCP 命令采用本机 Python 3.11.15 绝对路径，参数 `-I -B -S` 和安装目录中的脚本绝对路径。不要固定 cwd，使用 Daemon 传入的任务工作树。业务脚本使用同目录下的独立 venv，Pillow 13.0.0、fontTools 4.69.1。未修改系统、DSH 或录音解释器。
 
-本仓使用 `--revision <完整的40位提交>` 启动取包器，维护时以同一参数加 `--prepare`。核准的提交由宿主配置提供，岗位不能传入。缓存未准备或包摘要不符时停止。返回值同时标明新仓、提交和包路径。每次切换保留在途版本及其缓存，不把原仓提交用作新仓提交。
+仅宿主维护人在核准提交后，使用原 Python 运行 `reader-<完整提交>.py --revision <完整提交> --prepare`。准备程序按本仓固定路径稀疏检出，核五包完整摘要。旧版缓存保留回退。原 MCP 启动路径 `fanren_skill_read.py` 为固定版本入口，核维护版脚本摘要后传入同一提交，不接受调用方设置版本。确认四岗无在途后再原子切换，回退恢复原入口与匹配缓存。
 
-配音岗取 [0.6.1 源包](../../projects/fanren-work/skills/fanren-audio/SKILL.md)，其他岗位的音频读取仍限定在[原 V3 只读版 0.2.4](review/fanren-audio/SKILL.md)，来自 fanren-work@fe2da1d。此副本只维持原取包边界，不能用于证明已对新版成品独验。其余四包来自本仓项目目录。安装和线上切换另行核验。
+先运行 `python3 -B -m unittest discover -s deployment/dsh-ops -p test_fanren_skill_read.py` 和 `python3 -B -m unittest discover -s tests -p test_v3_sources.py`。切换后核宿主脚本、真实缓存与 MCP 工具列表。真实岗位的原生凭据、独验工具和使用效果仍需获准的新 Run 验证。
 
 ## 迁移前的现场记录
 
