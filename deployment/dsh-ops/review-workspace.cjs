@@ -130,18 +130,46 @@ function nativeRows(check) {
 
 // Only the host-installed, time-limited assignment may select this root.
 // Never take a project, path or deadline from the requesting Run.
-function assignmentWorkspace(env,read,config,io=fs,now=Date.now()) {
-  if (!config) return "";
-  const {agent, workspace:ws, project, issue, directory, expires}=config;
+function validateAssignment({agent, workspace:ws, project, issue, directory, expires}) {
   if (![agent,ws,project,issue].every(uuid) || typeof directory!=="string" ||
-      !/^[a-z]:[\\/]/i.test(directory) || directory.split(/[\\/]/).some(x=>x===".." || x===".") ||
+      !/^[a-z]:[\\/]/i.test(directory) || !normalized(directory).slice(2) ||
+      directory.slice(3).split(/[\\/]/).some(x=>/[. ]$|[:*?"<>|\x00-\x1f]/.test(x)) ||
       typeof expires!=="string" || !Number.isFinite(Date.parse(expires)) ||
       new Date(expires).toISOString()!==expires) throw Error("Invalid assignment configuration");
+}
+
+function assignmentWorkspace(env,read,config,io=fs,now=Date.now()) {
+  if (config == null) return "";
+  const bindings = Array.isArray(config) ? config : [config];
+  if (!bindings.length) throw Error("Empty assignment configuration");
+  const issues = new Set(), roots = [];
+  for (const binding of bindings) {
+    validateAssignment(binding);
+    const key = binding.issue.toLowerCase(), root = normalized(binding.directory) + "\\";
+    if (issues.has(key) || roots.some(other => root.startsWith(other) || other.startsWith(root))) {
+      throw Error("Duplicate issue or overlapping assignment directories");
+    }
+    issues.add(key);
+    roots.push(root);
+  }
   const task = env.MULTICA_TASK_ID;
-  if (env.MULTICA_AGENT_ID!==agent || env.MULTICA_WORKSPACE_ID!==ws || !uuid(task) ||
-      now>=Date.parse(expires)) return "";
-  const r=one(read("issue","runs",issue,"--active"),task);
-  if (!r || r.status!=="running" || r.agent_id!==agent || r.issue_id!==issue || r.workspace_id!==ws) return "";
+  if (!uuid(task)) return "";
+  let selected;
+  for (const binding of bindings) {
+    const {agent,workspace,issue,expires} = binding;
+    if (env.MULTICA_AGENT_ID!==agent || env.MULTICA_WORKSPACE_ID!==workspace ||
+        now>=Date.parse(expires)) continue;
+    const runs = read("issue","runs",issue,"--active");
+    if (!Array.isArray(runs)) return "";
+    for (const row of runs) {
+      if (row?.id!==task) continue;
+      if (selected || row.status!=="running" || row.agent_id!==agent ||
+          row.issue_id!==issue || row.workspace_id!==workspace) return "";
+      selected = binding;
+    }
+  }
+  if (!selected) return "";
+  const {agent,workspace:ws,project,issue,directory} = selected;
   const card=read("issue","get",issue);
   if (card?.id!==issue || card.project_id!==project || card.workspace_id!==ws || card.status!=="in_progress" ||
       card.assignee_id!==agent || card.assignee_type!=="agent") return "";

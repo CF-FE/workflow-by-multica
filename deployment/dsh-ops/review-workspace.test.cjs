@@ -218,3 +218,32 @@ test('host assignment is exact, role-bound, optional and expires',()=>{
   io.realpathSync.native=()=>'';
   assert.equal(run(),'');
 });
+
+test('parallel assignments isolate runs and reject ambiguous results and conflicting roots',()=>{
+  const {assignmentWorkspace}=require('./review-workspace.cjs');
+  const {env,run}=fixture();
+  const a={agent:run.agent_id,workspace:run.workspace_id,project:id(5),issue:run.issue_id,
+    directory:'C:/Tasks/Work',expires:'2027-01-02T14:10:00.000Z'};
+  const b={...a,issue:id(11),directory:'C:/Tasks/Work2'};
+  const rows=new Map([[a.issue,[run]],[b.issue,[{...run,id:id(12),issue_id:b.issue}]]]);
+  const read=(_,cmd,i)=>cmd==='runs'?rows.get(i):{id:i,status:'in_progress',
+    assignee_id:a.agent,assignee_type:'agent',workspace_id:a.workspace,project_id:a.project};
+  const io={existsSync:()=>true,realpathSync:{native:x=>x},lstatSync:()=>({isDirectory:()=>true})};
+  const route=config=>assignmentWorkspace(env,read,config,io,Date.parse('2026-12-27T00:00:00Z'));
+  assert.equal(route([b,a]),'C:\\Tasks\\Work');
+  env.MULTICA_TASK_ID=id(12);
+  assert.equal(route([a,b]),'C:\\Tasks\\Work2');
+  assert.equal(route([a,{...b,expires:'2026-12-27T00:00:00.000Z'}]),'');
+  for(const change of [{issue:a.issue.toUpperCase()},{directory:'c:\\tasks\\work\\'},
+      {directory:'C:/tasks/WORK/sub'},{directory:'C:/tasks'},{directory:'C:/tasks/Work./sub'},
+      {directory:'C:/'},{directory:'C:/tasks/Work:stream'}]){
+    assert.throws(()=>route([a,{...b,...change}]));
+  }
+  assert.throws(()=>route([]));
+  for(const other of [null,[{...run,id:id(12)}],rows.get(b.issue)]){
+    rows.set(a.issue,other);
+    assert.equal(route([b,a]),'');
+  }
+  rows.get(b.issue).push({...rows.get(b.issue)[0]});
+  assert.equal(route([b]),'');
+});
