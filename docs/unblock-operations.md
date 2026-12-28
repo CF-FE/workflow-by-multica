@@ -1,12 +1,14 @@
 # 登记一个项目并核收解阻事项
 
-**升级按[版本兼容规范](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/AGENTS.md#unblock-版本兼容)办理。** 依次核对具名 profile、API origin、原卡范围、只读预览、一次真实提醒和同键重放；记录实测版本及具体缺项。
+> 本页保留协作约定和历史回执。平台命令、源码路径及部署步骤以 [multica-platform](https://github.com/CF-FE/multica-platform/blob/main/docs/unblock-operations.md) 为准，涉及平台程序的命令从该仓根目录运行。
 
-从仓库根目录运行 `python3 -m unblock`，Python 3.11 及以上。以下命令中的 `cases.json`、`snapshot.json` 和 SQLite 均为操作者私有文件；案例使用占位标识。本地方案、隔离回执和真实业务验收分别登记。[设计](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/docs/project-unblock-loop.md) · [ADR-006](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/docs/decisions/006-project-unblock-loop.md)
+**升级按[版本兼容规范](https://github.com/CF-FE/multica-platform/blob/main/AGENTS.md#unblock-版本兼容)办理。** 依次核对具名 profile、API origin、原卡范围、只读预览、一次真实提醒和同键重放；记录实测版本及具体缺项。
+
+从仓库根目录运行 `python3 -m unblock`，Python 3.11 及以上。以下命令中的 `cases.json`、`snapshot.json` 和 SQLite 均为操作者私有文件；案例使用占位标识。本地方案、隔离回执和真实业务验收分别登记。[设计](https://github.com/CF-FE/multica-platform/blob/main/docs/project-unblock-loop.md) · [ADR-006](https://github.com/CF-FE/multica-platform/blob/main/docs/decisions/006-project-unblock-loop.md)
 
 ## 准备与发布摘要
 
-1. 从已核的项目任职和原 Issue 登记实例、工作区、项目、协调员及有权方；为不同事项选择本件需要的证据。为固定线程记录原卡和根评论 UUID。同一项目的岗位、客户端绑定和权限依据可复用。`cases.json` 采用以下外层结构，`defaults` 与单卡字段互斥。实际字段、岗位和证据示例分别见[摘要格式](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/docs/unblock-record-format.md)与[原生接入](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/docs/unblock-native.md)。
+1. 从已核的项目任职和原 Issue 登记实例、工作区、项目、协调员及有权方；为不同事项选择本件需要的证据。为固定线程记录原卡和根评论 UUID。同一项目的岗位、客户端绑定和权限依据可复用。`cases.json` 采用以下外层结构，`defaults` 与单卡字段互斥。实际字段、岗位和证据示例分别见[摘要格式](https://github.com/CF-FE/multica-platform/blob/main/docs/unblock-record-format.md)与[原生接入](https://github.com/CF-FE/multica-platform/blob/main/docs/unblock-native.md)。
 
    ```json
    {
@@ -41,7 +43,7 @@ python3 -m unblock g8 --config cases.json
 python3 -m unblock tick --config cases.json
 ```
 
-`summary` 返回最近一次由协调员核收的摘要、原评论、各项条件、责任人及来源增量。`basis=coordinator_reviewed_summary` 表示程序核了摘要作者和原线程，并根据登记与引用计算下一步。实际业务授权、产物来源和验收由有权人对照原件核准。`g8` 是登记范围内的只读查询，按现有 v1 字段筛出待接手、待核及跨端跟进项。G8 查交办进度、回收结果和反馈以原 Issue、原请求和原 `job_id` 为准。旧回执中的责任人和复查点由协调员按现任分工在原线程补新修订。字段释义见[摘要格式](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/docs/unblock-record-format.md#cli-消费评估结果)，角色分工见[协作规范](../skills/workspace-coordination/SKILL.md)。
+`summary` 返回最近一次由协调员核收的摘要、原评论、各项条件、责任人及来源增量。`basis=coordinator_reviewed_summary` 表示程序核了摘要作者和原线程，并根据登记与引用计算下一步。实际业务授权、产物来源和验收由有权人对照原件核准。`g8` 是登记范围内的只读查询，按现有 v1 字段筛出待接手、待核及跨端跟进项。G8 查交办进度、回收结果和反馈以原 Issue、原请求和原 `job_id` 为准。旧回执中的责任人和复查点由协调员按现任分工在原线程补新修订。字段释义见[摘要格式](https://github.com/CF-FE/multica-platform/blob/main/docs/unblock-record-format.md#cli-消费评估结果)，角色分工见[协作规范](../skills/workspace-coordination/SKILL.md)。
 
 `tick` 默认预览。在另行获准的项目，将指定登记的 `notifications_enabled` 设为 `true` 后，才使用下列实际通知命令。可以挂到现有调度器，每次完成就退出。单卡试点使用 `--issue`，保存同一私有 SQLite 的绝对路径。
 
@@ -54,11 +56,11 @@ python3 -m unblock recover --config cases.json --issue "$ISSUE_ID" --checkpoint 
 
 ## 腾讯协调端与 G8 原卡交接
 
-腾讯 VPS 的 [systemd 定时器](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/unblock/multica-unblock.timer) 在上一轮结束约一分钟后检查登记项和已启用的工作区。原生 API 走回环，各协调员所属的 Daemon 领取 Multica Run。Windows 原启动脚本保留只读操作。
+腾讯 VPS 的 [systemd 定时器](https://github.com/CF-FE/multica-platform/blob/main/deployment/unblock/multica-unblock.timer) 在上一轮结束约一分钟后检查登记项和已启用的工作区。原生 API 走回环，各协调员所属的 Daemon 领取 Multica Run。Windows 原启动脚本保留只读操作。
 
-腾讯写入口使用 `cases.json` 顶层的 `"appointment_ssh_config": "/etc/multica-unblock/appointment-ssh.conf"`。任命只在 jp-vps 的云网关办理。腾讯端的[受限 SSH 入口](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/unblock/appointment-ssh.md)须对准当前网关的运行凭据。同一工作区的卡共用最近一次核实的任命，缓存位于原 SQLite 账本的 `unblock_appointment_cache` 表。没有启用卡或已缓存且原卡线索未变的空扫不会连接 jp-vps。首次缺缓存，或原生摘要、受信交接出现较新的不同协调员时，按工作区刷新。线索本身不能指定提醒对象。
+腾讯写入口使用 `cases.json` 顶层的 `"appointment_ssh_config": "/etc/multica-unblock/appointment-ssh.conf"`。任命只在 jp-vps 的云网关办理。腾讯端的[受限 SSH 入口](https://github.com/CF-FE/multica-platform/blob/main/deployment/unblock/appointment-ssh.md)须对准当前网关的运行凭据。同一工作区的卡共用最近一次核实的任命，缓存位于原 SQLite 账本的 `unblock_appointment_cache` 表。没有启用卡或已缓存且原卡线索未变的空扫不会连接 jp-vps。首次缺缓存，或原生摘要、受信交接出现较新的不同协调员时，按工作区刷新。线索本身不能指定提醒对象。
 
-真正新建提醒前实时核对工作区、协调员、网关运行代次及激活时刻。查询失败或发现换任时，本次发送暂缓；只有确定未进入原生 POST 才释放本轮空认领。网络恢复后，下次巡检使用原检查点重新核验。已发提醒沿原 marker 和原 Run 对账。新增工作区时按[只读身份说明](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/unblock/appointment-ssh.md)登记可读范围。
+真正新建提醒前实时核对工作区、协调员、网关运行代次及激活时刻。查询失败或发现换任时，本次发送暂缓；只有确定未进入原生 POST 才释放本轮空认领。网络恢复后，下次巡检使用原检查点重新核验。已发提醒沿原 marker 和原 Run 对账。新增工作区时按[只读身份说明](https://github.com/CF-FE/multica-platform/blob/main/deployment/unblock/appointment-ssh.md)登记可读范围。
 
 换任后由新任在原线程核收并签发摘要，原检查点和 SQLite 账本继续使用。网关没有逐工作区的任职生效时间，因此取本次网关激活时刻作为可证的最早时间；即使人员未变，网关重启前的旧摘要也需要重新核收。已经提交给 Multica 的唤醒由平台继续处理。严格交接时先停止该范围的新提醒，核清旧任仍在途的规则和 Run，再使新任命生效。客户端的最后一次查询与平台收件跨越两个服务。
 
@@ -67,11 +69,11 @@ python3 -m unblock recover --config cases.json --issue "$ISSUE_ID" --checkpoint 
 3. 腾讯端核对作者、原线程、检查点和创建时间。日志里的 `patrol_handoff:<评论 ID>` 可以追到本次提醒的输入。用原生 wakeup 的触发记录核对实际启动的 Run，再读 Mike 的原线程回证。多个客户端共用网关身份时，具体是哪一次 G8 巡查写入，还须与 G8 自身回执关联。
 4. 验证因果关系时，隔离卡的 `due_at` 设为 `null`，先观察一次自然巡检得到 `quiet`，再发静默交接。下一轮和后续重放应取得同一提醒、Run 和服务端启动时间。新增业务卡须登记实际授权、协调员及原线程。
 
-部署入口在 [deployment/unblock](https://github.com/CF-FE/multica-4-dot/tree/ddda1ca4d5828893203d5039815db302144d711f/deployment/unblock)。升级 Multica 后运行 `sudo /opt/multica-unblock/sync-cli`，再按版本兼容规范复验。停用腾讯端可执行 `sudo systemctl disable --now multica-unblock.timer`，等待当前服务退出并核查在途提醒。切回其他主机时，先停原发送端，转移并核验**最新** SQLite 账本，再启用一个发送端。
+部署入口在 [deployment/unblock](https://github.com/CF-FE/multica-platform/tree/main/deployment/unblock)。升级 Multica 后运行 `sudo /opt/multica-unblock/sync-cli`，再按版本兼容规范复验。停用腾讯端可执行 `sudo systemctl disable --now multica-unblock.timer`，等待当前服务退出并核查在途提醒。切回其他主机时，先停原发送端，转移并核验**最新** SQLite 账本，再启用一个发送端。
 
 ## 字节验收与回退
 
-只在实际获准的主机和路径使用下列命令。目标副本已存在即可读验；工具只产生内容证据。第一件、整批迁移和整卡的业务验收分别由指定人确认。[校验字段及系统差异](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/docs/unblock-artifact.md)
+只在实际获准的主机和路径使用下列命令。目标副本已存在即可读验；工具只产生内容证据。第一件、整批迁移和整卡的业务验收分别由指定人确认。[校验字段及系统差异](https://github.com/CF-FE/multica-platform/blob/main/docs/unblock-artifact.md)
 
 ```sh
 python3 -m unblock verify-copy --source-root "$SOURCE_ROOT" --source-relative "$SOURCE_FILE" \
@@ -79,13 +81,13 @@ python3 -m unblock verify-copy --source-root "$SOURCE_ROOT" --source-relative "$
   --expected-bytes "$EXPECTED_BYTES" --expected-sha256 "$EXPECTED_SHA256"
 ```
 
-停用时先停止相应调度并关闭该登记的新通知，核对在途的原生唤醒及 Run。已存在的原生规则按[接入说明](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/docs/unblock-native.md)核对或停用。保留账本和原回执，继续用 `recover` 或原生只读入口核对。项目负责人沿原卡续办，协调员协助落实对口，G8 沿原委托查询和收回结果。
+停用时先停止相应调度并关闭该登记的新通知，核对在途的原生唤醒及 Run。已存在的原生规则按[接入说明](https://github.com/CF-FE/multica-platform/blob/main/docs/unblock-native.md)核对或停用。保留账本和原回执，继续用 `recover` 或原生只读入口核对。项目负责人沿原卡续办，协调员协助落实对口，G8 沿原委托查询和收回结果。
 
 ## 工作区新增漏接复查
 
 云端 Dot 与本机复查共用原账本认领。部署顺序、跨端停写、检查未知预约与回退见[原生唤醒接入](native-wakeup-cloud.md)。不得在云端仍有写权时单独降级本机复查服务。
 
-2026-12-12 起，cloud-work 在原 multica-unblock.timer 每轮结束后调用 [pickup.py](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/unblock/pickup.py)。这与逐卡登记的旧检查点共用一个 systemd 服务、原生身份及 SQLite 通知认领。旧登记卡（含已停提醒的登记）整卡让路。工作区规则只提醒现任协调员查原件，任何业务动作仍须核当前授权、实际承接与原卡约定。没有后台模型巡聊、循环重跑失败业务或业务许可继承。
+2026-12-12 起，cloud-work 在原 multica-unblock.timer 每轮结束后调用 [pickup.py](https://github.com/CF-FE/multica-platform/blob/main/deployment/unblock/pickup.py)。这与逐卡登记的旧检查点共用一个 systemd 服务、原生身份及 SQLite 通知认领。旧登记卡（含已停提醒的登记）整卡让路。工作区规则只提醒现任协调员查原件，任何业务动作仍须核当前授权、实际承接与原卡约定。没有后台模型巡聊、循环重跑失败业务或业务许可继承。
 
 ### 项目如何继承
 
@@ -98,7 +100,7 @@ python3 -m unblock verify-copy --source-root "$SOURCE_ROOT" --source-relative "$
 
 ### 主责复查
 
-可选的 `ownership_since` 启用[快速检查](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/unblock/pickup.py)，复用工作区目录、原账本和现任协调员任命。先处理原回件，再看以下两类责任线索。只有可访问、未暂停的项目、受信操作者创建的顶层未阻塞卡能作为提醒入口。跳过旧登记、带受管元数据、属性、请求人或已有执行、评论、唤醒记录的入口。
+可选的 `ownership_since` 启用[快速检查](https://github.com/CF-FE/multica-platform/blob/main/unblock/pickup.py)，复用工作区目录、原账本和现任协调员任命。先处理原回件，再看以下两类责任线索。只有可访问、未暂停的项目、受信操作者创建的顶层未阻塞卡能作为提醒入口。跳过旧登记、带受管元数据、属性、请求人或已有执行、评论、唤醒记录的入口。
 
 | 线索 | 去重范围 |
 |---|---|
@@ -111,7 +113,7 @@ python3 -m unblock verify-copy --source-root "$SOURCE_ROOT" --source-relative "$
 
 ### 有主任务的接续复查
 
-腾讯原服务在回件判定之后检查有主卡。配置 `continuation_since` 为独立生效时间，必须带时区，不早于原 `since`。按来源评论时间排除历史事项。先保留旧登记、受管交接、原回件和有效唤醒，卡面或线程信息不全时保留人工核查。只查对工作区可见、有效 Agent 负责人本人受派的 `in_progress` 卡，要求无阶段和原生阻塞、清单有效、有未完成且清单前置已齐的行。规则见 [continuation.py](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/unblock/continuation.py)。
+腾讯原服务在回件判定之后检查有主卡。配置 `continuation_since` 为独立生效时间，必须带时区，不早于原 `since`。按来源评论时间排除历史事项。先保留旧登记、受管交接、原回件和有效唤醒，卡面或线程信息不全时保留人工核查。只查对工作区可见、有效 Agent 负责人本人受派的 `in_progress` 卡，要求无阶段和原生阻塞、清单有效、有未完成且清单前置已齐的行。规则见 [continuation.py](https://github.com/CF-FE/multica-platform/blob/main/unblock/continuation.py)。
 
 | 可查线索 | 必要依据 |
 |---|---|
@@ -146,7 +148,7 @@ PYTHONPATH=mcp "$py" -B -m unittest discover -s tests -p 'test_*continuation*.py
 "$py" -IB deployment/unblock/build-pickup.py "$NEW_DIRECTORY"
 ```
 
-- 在腾讯 `/opt/multica-unblock/rollouts/pickup-<摘要前16位>` 解包，核 SHA256SUMS 及其完整摘要。系统管理目录由 root 持有。链接 `/opt/multica-unblock/pickup-current` 指向已核发行。沿原 systemd 服务加载 [20-workspace-pickup.conf](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/unblock/20-workspace-pickup.conf)，daemon-reload 后核原定时器，不启动第二个计时器。
+- 在腾讯 `/opt/multica-unblock/rollouts/pickup-<摘要前16位>` 解包，核 SHA256SUMS 及其完整摘要。系统管理目录由 root 持有。链接 `/opt/multica-unblock/pickup-current` 指向已核发行。沿原 systemd 服务加载 [20-workspace-pickup.conf](https://github.com/CF-FE/multica-platform/blob/main/deployment/unblock/20-workspace-pickup.conf)，daemon-reload 后核原定时器，不启动第二个计时器。
 - 原服务从 `/etc/multica-unblock/cases.json` 提取唯一操作者连接。原子更新 `/etc/multica-unblock/pickup.json`，保留 root:multica-unblock 0640、instance_id、workspace_id、since 和 mode。用同一服务身份与凭据执行候选 `pickup.py preview --preview-ownership-since <带时区时间>`，只读核范围和异常。核无未决认领后，按实际启用时点写入 `ownership_since`。原回件水位 since 不变。移除新增键可单独停新，当前发行仍对账。切回旧发行前先核完未决，两端共享防重规则保持不变。
 - 查看 `journalctl -u multica-unblock.service` 的 projects、open、grace、busy、inspected、checks 和 unknown。discovery_reads 是发现阶段本机 API 读取次数，不含写前复核、原号对账或模型调用。未启用旧登记的日志与新检查结果各一行。核实原生 wakeup ID、父评论、唯一启动 Run 和具名回件后才确认恢复。无新事实时保留每日兜底。
 - 有主接续可先用候选 `pickup.py preview --preview-continuation-since <带时区时间>` 只读核对。启用或移除 `continuation_since` 均须原子保留其余配置。单独停新后保持新版运行，按原号对账 `continuation:` 未决记录。确认 `receipt_json` 未决和跨端未决都清零再撤新版，保留账本。仅看到 gate 完成不能证明 Run 已启动。

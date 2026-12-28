@@ -48,6 +48,17 @@ class Sources(unittest.TestCase):
                 self.assertIn("父级核收", rules)
                 self.assertNotIn("才设硬依赖", rules)
 
+    def test_project_dispatch_uses_workflow_sources(self):
+        prompt = (ROOT / "deployment/workspace-prompts/fanren-project.txt").read_text()
+        self.assertIn(f"CF-FE/{sync.REPOSITORY}", prompt)
+        self.assertIn("projects/fanren-work/", prompt)
+        for folder in ("skills", "deployment/workspace-prompts"):
+            for path in (ROOT / folder).rglob("*"):
+                if path.suffix not in {".md", ".txt", ".json"}:
+                    continue
+                with self.subTest(source=path.relative_to(ROOT)):
+                    self.assertNotRegex(path.read_text(), r"(?i)github[.]com[:/]CF-FE/multica-4-dot(?:[./#?]|$)")
+
     def test_role_sources(self):
         base = ROOT / "roles/herdr-4-codexcloud/docs/worker-library/roles"
         index = json.loads((base / "index.json").read_bytes())

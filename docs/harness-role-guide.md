@@ -306,8 +306,8 @@ dsh-ssh --stdio
 | win-work 运行时 | 共享 OAuth 条目 | 已验证的只读查询 |
 |---|---|---|
 | Kimi | `decision-service` | Kimi 2.7.2 首次加载可能晚于模型工具清单的生成。确认运行时已发现工具后，恢复原会话并实际查询。[CLOU-31](http://10.207.56.3:3000/cloud-work/issues/CLOU-31) |
-| DSH | `decision-service-dsh` | 此前未挂载决策 MCP 的验证角色，在首次查询时复用了现有登录。[接入说明](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/decision-access/dsh/README.md) · [CLOU-35](http://10.207.56.3:3000/cloud-work/issues/CLOU-35) |
-| Hermes | `decision-service-hermes` | 知识管理员和新建角色各自完成新会话只读查询。[接入说明](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/decision-access/hermes/README.md) · [CLOU-37](http://10.207.56.3:3000/cloud-work/issues/CLOU-37) |
+| DSH | `decision-service-dsh` | 此前未挂载决策 MCP 的验证角色，在首次查询时复用了现有登录。[接入说明](https://github.com/CF-FE/multica-platform/blob/main/deployment/decision-access/dsh/README.md) · [CLOU-35](http://10.207.56.3:3000/cloud-work/issues/CLOU-35) |
+| Hermes | `decision-service-hermes` | 知识管理员和新建角色各自完成新会话只读查询。[接入说明](https://github.com/CF-FE/multica-platform/blob/main/deployment/decision-access/hermes/README.md) · [CLOU-37](http://10.207.56.3:3000/cloud-work/issues/CLOU-37) |
 
 1. **选职责与样本。** 先核对 Multica 工作区已有岗位，再依项目原任务定义角色职责、输入、允许的动作、交付物、回报位置和验收人。例如，软件实现工程师在指定仓库修正一个边界条件，交付差异和可重复的断言，由独立审查员在原卡复核。[Multica 岗位与交办规范](../skills/workspace-coordination/SKILL.md#谁负责什么)
 2. **选主机并核对权限。** 查当前 workspace、主机、provider、版本、已有角色及绑定。默认启用工具，使用工作区写入权限，按任务需要申请提权。分别确认调用者、可用工具、宿主可写路径以及凭据代表的身份，并记录提权由运行时自动应答还是由操作者确认。有硬隔离要求而该组合只有指令约束时，换用经验证的组合或先在隔离账户复验。
@@ -354,7 +354,7 @@ win-work 的 Kimi 2.7.2 会话可在任务目录 `.kimi/skills/<名称>/SKILL.md
 
 **Kimi。** 软件实现工程师曾在角色的独立 HTTP 入口实际收到 401。研究分析师与其使用同一 win-work 运行时，验收前将研究员的同名角色配置切到已验证的 stdio 适配器，仅保存 `command`、`args`，由子进程读取研究员自己的 Run 环境。新会话要同时看 MCP 的工具发现记录、模型工具表和原生返回。首轮工具缺席时，在原卡记录请求号和未执行项。查明既有决定和会话状态后，再从干净上下文续验。[固定步骤 CLOU-41](http://10.207.56.3:3000/cloud-work/issues/01a1fbec-00cc-7383-9df7-e49a4cac8a27) · [Kimi HTTP 修复与恢复 CLOU-42](http://10.207.56.3:3000/cloud-work/issues/01a1fbec-0372-72d0-84b8-b62bf7ebf92d)
 
-研究员的反馈参数出现两类实测错误。修订号多次以负整数发出，证据引用数组被填成字符串。该角色的 stdio 适配器仅为 `record_decision_feedback` 提供一个 `event_json` 字符串参数。参数中写完整的 v1 事件，保留整数修订号和数组。适配器解析、检查修订号范围并以原字段转发，决定、身份和事件 ID 均沿原记录。参数格式变更后要开新 Kimi 会话，核对模型实际使用的 schema。验收只给决策工具时，可把完整合成输入随触发评论传入，由发起端读取 Run 的最终正文。[研究员适配器](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/decision-access/kimi/decision_agent_stdio.py) · [转换与转发测试](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/decision-access/kimi/test_decision_agent_stdio.py)
+研究员的反馈参数出现两类实测错误。修订号多次以负整数发出，证据引用数组被填成字符串。该角色的 stdio 适配器仅为 `record_decision_feedback` 提供一个 `event_json` 字符串参数。参数中写完整的 v1 事件，保留整数修订号和数组。适配器解析、检查修订号范围并以原字段转发，决定、身份和事件 ID 均沿原记录。参数格式变更后要开新 Kimi 会话，核对模型实际使用的 schema。验收只给决策工具时，可把完整合成输入随触发评论传入，由发起端读取 Run 的最终正文。[研究员适配器](https://github.com/CF-FE/multica-platform/blob/main/deployment/decision-access/kimi/decision_agent_stdio.py) · [转换与转发测试](https://github.com/CF-FE/multica-platform/blob/main/deployment/decision-access/kimi/test_decision_agent_stdio.py)
 
 | 岗位与原卡 | 合成任务中的实测 | 接入或反馈的维护要点 |
 |---|---|---|

@@ -1,5 +1,7 @@
 # 腾讯云 Multica Run 终态补报
 
+> 本页保留协作约定和历史回执。平台命令、源码路径及部署步骤以 [multica-platform](https://github.com/CF-FE/multica-platform/blob/main/docs/tencent-run-reporter.md) 为准，涉及平台程序的命令从该仓根目录运行。
+
 补报器每分钟检查已登记的具体 Run。发现 `failed`、`cancelled` 或 `completed` 时，它向 Task Mailbox 的原任务时间线写入一条带原生证据的 `task/activity`。协调员可据此回查交付物，再沿原 job 发布结果。[汇报约定](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/docs/archive/%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%8E%A5%E7%BB%AD/workflow-reporting.md) · [采纳的 ADR](https://github.com/CF-FE/task-mailbox-mcp/blob/786b640287630bf4e82c67e8fa9596a5b0488f58/docs/decisions/001-task-collaboration-platform.md)
 
 ## 本轮试点与实测
@@ -44,14 +46,14 @@ sudo systemctl daemon-reload
 sudo systemd-analyze verify multica-run-reporter.service multica-run-reporter.timer
 ```
 
-以[登记示例](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/multica-run-reporter.config.example.json)准备私有 `/etc/multica-run-reporter/config.json`，将示例信箱地址换为所有者核准的真实 HTTPS 路径，将 `multica_origin` 指向可强制项目只读的入口。配置使用 `root:multica-reporter 0640`。两枚凭据分别存入同目录的 `multica.token` 和 `mailbox.token`，以 `root:root 0600` 保存，由 systemd `LoadCredential` 在执行时提供。首次配置已有落盘数据时校验其来源、端点、项目及登记与原件一致。
+以[登记示例](https://github.com/CF-FE/multica-platform/blob/main/deployment/multica-run-reporter.config.example.json)准备私有 `/etc/multica-run-reporter/config.json`，将示例信箱地址换为所有者核准的真实 HTTPS 路径，将 `multica_origin` 指向可强制项目只读的入口。配置使用 `root:multica-reporter 0640`。两枚凭据分别存入同目录的 `multica.token` 和 `mailbox.token`，以 `root:root 0600` 保存，由 systemd `LoadCredential` 在执行时提供。首次配置已有落盘数据时校验其来源、端点、项目及登记与原件一致。
 
 ## 项目限定的本机读取入口
 
 Multica v0.11.0 的普通账号 PAT 继承账号权限，workspace member 仍能创建和修改 Issue。临时 Run token 绑定一次运行，插件的 `tasks:read` 路由只提供消息。此次采用 PG17 受限视图直接读取 Multica 的权威记录。 [账号与任务令牌](https://github.com/multica-ai/multica/blob/cb190810a659c1a61c4a86d9f6ecfc9df4b086d8/apps/docs/content/docs/auth-tokens.zh.mdx) · [成员权限](https://github.com/multica-ai/multica/blob/cb190810a659c1a61c4a86d9f6ecfc9df4b086d8/apps/docs/content/docs/members-roles.zh.mdx) · [插件路由](https://github.com/multica-ai/multica/blob/cb190810a659c1a61c4a86d9f6ecfc9df4b086d8/server/pkg/publicapi/v1/routes.go#L58-L68)
 
-- 视图由无登录的 `multica_report_view_owner` 持有。该角色只获得所需底表列的 SELECT。每次读取校验当前 Issue 所属 workspace 和项目、登记的 Issue/Run 对，以及 Run 的 agent workspace。Run 视图复用固定版本的终态历史可见规则，排除未执行的特定升级回退记录。登录账号 `multica_report_reader` 只获得两张 `security_barrier` 视图的 SELECT，无底表或登记表权限，也无业务角色成员资格。用实际数据库账号验证 SELECT 底表及修改登记与业务数据均被拒绝。 [数据库投影](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/run-reader/projection.sql) · [PostgreSQL 17 视图](https://www.postgresql.org/docs/17/sql-createview.html)
-- 读取容器使用 Python 标准库和 PostgreSQL 自带的 `psql`，通过现有 Docker 网络的 `postgres` 名称连接，只在宿主机回环提供 HTTP。两条 GET 均要求专用 bearer 和正确的 `X-Workspace-ID`。Issue 仅返回 ID、工作区和项目。Run 仅返回 ID、所属 Issue 和工作区、状态、完成时间及错误是否存在。实际部署用官方 API 对照了试点 UUID、归属、状态、完成时间。视图保留 PostgreSQL 的小数秒，v0.11.0 的 HTTP 表示保留到秒。 [读取入口](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/run-reader/run_reader.py) · [部署定义](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/run-reader/compose.yaml)
+- 视图由无登录的 `multica_report_view_owner` 持有。该角色只获得所需底表列的 SELECT。每次读取校验当前 Issue 所属 workspace 和项目、登记的 Issue/Run 对，以及 Run 的 agent workspace。Run 视图复用固定版本的终态历史可见规则，排除未执行的特定升级回退记录。登录账号 `multica_report_reader` 只获得两张 `security_barrier` 视图的 SELECT，无底表或登记表权限，也无业务角色成员资格。用实际数据库账号验证 SELECT 底表及修改登记与业务数据均被拒绝。 [数据库投影](https://github.com/CF-FE/multica-platform/blob/main/deployment/run-reader/projection.sql) · [PostgreSQL 17 视图](https://www.postgresql.org/docs/17/sql-createview.html)
+- 读取容器使用 Python 标准库和 PostgreSQL 自带的 `psql`，通过现有 Docker 网络的 `postgres` 名称连接，只在宿主机回环提供 HTTP。两条 GET 均要求专用 bearer 和正确的 `X-Workspace-ID`。Issue 仅返回 ID、工作区和项目。Run 仅返回 ID、所属 Issue 和工作区、状态、完成时间及错误是否存在。实际部署用官方 API 对照了试点 UUID、归属、状态、完成时间。视图保留 PostgreSQL 的小数秒，v0.11.0 的 HTTP 表示保留到秒。 [读取入口](https://github.com/CF-FE/multica-platform/blob/main/deployment/run-reader/run_reader.py) · [部署定义](https://github.com/CF-FE/multica-platform/blob/main/deployment/run-reader/compose.yaml)
 
 首次部署由数据库所有者通过 `psql` 执行 `projection.sql`，传入 `workspace_id`、`project_id` 和专用数据库密码的 `reader_verifier`。用受控 stdin 提供 SCRAM verifier。数据库凭据放入 `/etc/multica-run-reader/pgpass`。读取容器仅接收本机 HTTP bearer 的摘要 `http.sha256`，摘要按完整 `Authorization` 值（含 `Bearer ` 前缀）计算。两个文件均置于宿主机 root 独占的目录，由 Compose 单文件只读挂载，容器 UID 65532 可读。HTTP bearer 原文只交给 systemd 补报服务。 [PostgreSQL 17 psql](https://www.postgresql.org/docs/17/app-psql.html)
 
@@ -90,7 +92,7 @@ PY
 
 ## 共用运行镜像
 
-`multica-runtime:pg17` 由 [Reader 构建配置](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/run-reader/compose.yaml) 生成。Reader 使用默认入口，[Guard 与看板](../authorization/docs/operations.md) 分别指定独立入口、账号、挂载和端口。镜像标签共用，Compose 项目名仍为 `multica-run-reader` 和 `multica-guard`。更换标签不会改变运行中的容器。
+`multica-runtime:pg17` 由 [Reader 构建配置](https://github.com/CF-FE/multica-platform/blob/main/deployment/run-reader/compose.yaml) 生成。Reader 使用默认入口，[Guard 与看板](../authorization/docs/operations.md) 分别指定独立入口、账号、挂载和端口。镜像标签共用，Compose 项目名仍为 `multica-run-reader` 和 `multica-guard`。更换标签不会改变运行中的容器。
 
 仅改名时，先核对三个运行实例的镜像 ID 一致，备份两份 Compose 配置及 Guard 安装脚本。确认新标签未被其他镜像占用，再用 `sudo docker image tag <核准的镜像ID> multica-runtime:pg17` 创建标签。保留旧标签用于回退。配置更新后在各自部署目录核验 `docker compose config -q`，确认目标服务空闲，再逐个切换。
 

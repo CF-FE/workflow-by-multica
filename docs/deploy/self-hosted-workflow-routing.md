@@ -136,7 +136,7 @@ jq -e --arg id "$WF" --arg ws "$WS" --rawfile text "$original" '
 | 对象 | 处置与理由 |
 |---|---|
 | 固定复审去向与旧试验流程 | 三处固定去向已移除。删除草案的分组试验、创建副本和反复切换脚本。只保留一条故障回退路径 |
-| 历史待决策自动交接 | 三套工作流均无 `started_2`。删除过时操作指引，[原卡证据](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/docs/archive/%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%8E%A5%E7%BB%AD/workflow-reporting.md#历史试点运行时验证项目的按需决策工作流)、[历史部署](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/docs/unblock-route-selection.md#2026-11-29-历史部署回执)、[恢复记录](../decision-recall-loop.md#2026-12-02旧发件入口退役回执)标为只读归档。保留历史状态键供追溯 |
+| 历史待决策自动交接 | 三套工作流均无 `started_2`。删除过时操作指引，[原卡证据](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/docs/archive/%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%8E%A5%E7%BB%AD/workflow-reporting.md#历史试点运行时验证项目的按需决策工作流)、[历史部署](https://github.com/CF-FE/multica-platform/blob/main/docs/unblock-route-selection.md#2026-11-29-历史部署回执)、[恢复记录](../decision-recall-loop.md#2026-12-02旧发件入口退役回执)标为只读归档。保留历史状态键供追溯 |
 | 运行代码 | 旧固定去向由上游工作流字段提供，仓库没有另一个对应的执行器可删。原执行者核对、回件恢复、原信箱、补报、解阻仍有独立职责。保留现役检查器并核验新开关 |
 
 只读归档是维护标记，不变更线上对象 ACL。历史指令不作为现行操作入口。退役候选先核调用方、宿主部署和未结回件，只有确认无活跃消费者且不再用于恢复时才删除执行入口。
@@ -151,4 +151,4 @@ jq -e --arg id "$WF" --arg ws "$WS" --rawfile text "$original" '
 | P2 · 渠道负责人 | 先在自部署实例查飞书相关能力、可用权限和附件回传条件 | 可用时再提出隔离验证。外部云产品权益、个人账号和跨系统唤醒均不作为工作流依赖 |
 | Todo · 官方 MCP | 暂缓 | 不接入、不迁移、不作为本轮验收条件。现有网关保持原职责 |
 
-依照[自部署工作流文档](https://github.com/multica-ai/multica/blob/v0.16.0/apps/docs/content/docs/workflows.zh.mdx)、[CLI 与 Daemon](https://github.com/multica-ai/multica/blob/v0.16.0/CLI_AND_DAEMON.md)及[项目升级清单](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/docs/multica-upgrade-checklist.md)复核版本差异。
+依照[自部署工作流文档](https://github.com/multica-ai/multica/blob/v0.16.0/apps/docs/content/docs/workflows.zh.mdx)、[CLI 与 Daemon](https://github.com/multica-ai/multica/blob/v0.16.0/CLI_AND_DAEMON.md)及[项目升级清单](https://github.com/CF-FE/multica-platform/blob/main/docs/multica-upgrade-checklist.md)复核版本差异。

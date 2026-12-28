@@ -55,7 +55,7 @@ Multica 各岗位按[工作区协作规范](../skills/workspace-coordination/SKI
 
 - **接入时**，工作区维护者定义风险底线。实际写者的维护者按资源、正式状态和业务后果映射可信动作，复用[统一策略](../authorization/policy.py)。新项目继承治理规则，独立核验资源准入和本项目许可。
 - **办理时**，经办人或 Agent 拆分请求，执行入口根据实际后果分流。Guard 用可信身份、原件和项目约束核对许可，不能由调用方自报低等级。命中多项限制时采用最严格要求。
-- **写入前**，共享生产入口或正式状态写者重验。同一语音入口可覆盖首录、补录和返工，分别核用途及额度。只控制领用而仍能直接生成时，必须保留旁路缺口。详见[通用治理与切换方案](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/authorization/docs/architecture.md)。
+- **写入前**，共享生产入口或正式状态写者重验。同一语音入口可覆盖首录、补录和返工，分别核用途及额度。只控制领用而仍能直接生成时，必须保留旁路缺口。详见[通用治理与切换方案](https://github.com/CF-FE/multica-platform/blob/main/authorization/docs/architecture.md)。
 
 同一卡中，记录选择通常为 L1，实际改变正式选版为 L2，正式对外发布为 L3。新项目可复用入口，不能继承其他项目的授权、余额、票据或凭据。
 
@@ -68,7 +68,7 @@ Multica 各岗位按[工作区协作规范](../skills/workspace-coordination/SKI
 
 ### 授权与执行
 
-[凡人入口矩阵](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/authorization/docs/fanren-chain.md)按每个动作核实际写者。下图表示应核对的关口，不表示全部生产路径已经接入。
+[凡人入口矩阵](https://github.com/CF-FE/multica-platform/blob/main/authorization/docs/fanren-chain.md)按每个动作核实际写者。下图表示应核对的关口，不表示全部生产路径已经接入。
 
 ```mermaid
 flowchart LR
@@ -111,7 +111,7 @@ flowchart LR
 
 以 CLOU-121 为例。选择 B 仅按原问题确认样板意见。代表轮资格登记另核独听、采用及异议处置。四槽领用、录音和整集发布分别核许可。跨项目复用同一语音服务时，新项目须有独立授权和额度。
 
-Guard 按通用实例号管理额度，项目名和任务号不充当授权标识。从获准项目和原卡的 list_authorizations 结果读取当前 scope，再用同一对象核对 logical_id、source_id 与修订。不得拼接项目名或复用历史实例号。旧号拒绝时先核原件、余额和在途，不重新授权或换号重试。按[同步契约](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/authorization/docs/decision-service.md)核原件及执行号，同一事实不得重复计额。登记、写者返回和验收通过须分别取证。
+Guard 按通用实例号管理额度，项目名和任务号不充当授权标识。从获准项目和原卡的 list_authorizations 结果读取当前 scope，再用同一对象核对 logical_id、source_id 与修订。不得拼接项目名或复用历史实例号。旧号拒绝时先核原件、余额和在途，不重新授权或换号重试。按[同步契约](https://github.com/CF-FE/multica-platform/blob/main/authorization/docs/decision-service.md)核原件及执行号，同一事实不得重复计额。登记、写者返回和验收通过须分别取证。
 
 ## 5. 维护与验收
 
@@ -120,9 +120,9 @@ Guard 按通用实例号管理额度，项目名和任务号不充当授权标�
 | 变更范围 | 维护入口 | 至少验证 |
 | --- | --- | --- |
 | 协作、路由和接续 | [岗位规范](../skills/workspace-coordination/SKILL.md) · [工作流](deploy/self-hosted-workflow-routing.md) · [原生唤醒](native-wakeup-cloud.md) | 新 Run、已有承接、到期不重复派发 |
-| 决策召回与反馈 | [ADR-008](decisions/008-decision-recall-and-outcomes.md) · [召回与结果回收](decision-recall-loop.md) · [项目记忆](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/hindsight/README.md) | 选择与结果可区分、同源去重、反例可召回、历史记录不授予当前许可 |
-| 授权与执行 | [适用范围](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/authorization/docs/authorization-scope.md) · [架构](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/authorization/docs/architecture.md) · [执行规范](../skills/authorization-guard/SKILL.md) | 有效授权、缺授权、撤销并发、额度耗尽、重试不重复扣额 |
-| 跨端交接与查看 | [T5 受管交接](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/docs/deploy/t5-workspace-from-scratch.md) · [原线程契约](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/docs/v2-handoff-contract.md) · [只读看板](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/authorization/docs/board.md) | 签收可追溯、越权不可见、只读不产生业务动作 |
+| 决策召回与反馈 | [ADR-008](decisions/008-decision-recall-and-outcomes.md) · [召回与结果回收](decision-recall-loop.md) · [项目记忆](https://github.com/CF-FE/multica-platform/blob/main/deployment/hindsight/README.md) | 选择与结果可区分、同源去重、反例可召回、历史记录不授予当前许可 |
+| 授权与执行 | [适用范围](https://github.com/CF-FE/multica-platform/blob/main/authorization/docs/authorization-scope.md) · [架构](https://github.com/CF-FE/multica-platform/blob/main/authorization/docs/architecture.md) · [执行规范](../skills/authorization-guard/SKILL.md) | 有效授权、缺授权、撤销并发、额度耗尽、重试不重复扣额 |
+| 跨端交接与查看 | [T5 受管交接](https://github.com/CF-FE/multica-platform/blob/main/docs/deploy/t5-workspace-from-scratch.md) · [原线程契约](https://github.com/CF-FE/multica-platform/blob/main/docs/v2-handoff-contract.md) · [只读看板](https://github.com/CF-FE/multica-platform/blob/main/authorization/docs/board.md) | 签收可追溯、越权不可见、只读不产生业务动作 |
 
 同一主题只维护一份现行操作说明。旧方案含独立证据或仍有引用时，按主题移入 `docs/archive/`，标出适用期和替代入口，更新引用并归入[历史资料](../README.md#历史资料)。重复说明改为链接。删除前核对引用、锚点、脚本依赖和独有证据。
 

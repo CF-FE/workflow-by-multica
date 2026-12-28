@@ -11,15 +11,15 @@ env -u GUARD_SYNTHETIC python3 -IB test_guard.py -v
 bash -n provision.sh
 ```
 
-[集成测试](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/authorization/test_guard.py) 的 `GUARD_SYNTHETIC=1` 分支会修改隔离数据库。先核对目标容器和库名，在可丢弃的独立 PostgreSQL 实例中准备 [fixture.sql](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/authorization/fixture.sql) 与对应数据库对象。不得对业务库执行测试夹具。
+[集成测试](https://github.com/CF-FE/multica-platform/blob/main/authorization/test_guard.py) 的 `GUARD_SYNTHETIC=1` 分支会修改隔离数据库。先核对目标容器和库名，在可丢弃的独立 PostgreSQL 实例中准备 [fixture.sql](https://github.com/CF-FE/multica-platform/blob/main/authorization/fixture.sql) 与对应数据库对象。不得对业务库执行测试夹具。
 
-[Compose](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/authorization/compose.yaml) 运行独立的只读文件系统容器，通过 Multica 网络访问后端与主库。[首次安装脚本](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/authorization/provision.sh) 面向腾讯自部署宿主，会创建凭据、备份数据库、安装角色及触发器并启动服务。它不是日常重启或升级命令。
+[Compose](https://github.com/CF-FE/multica-platform/blob/main/authorization/compose.yaml) 运行独立的只读文件系统容器，通过 Multica 网络访问后端与主库。[首次安装脚本](https://github.com/CF-FE/multica-platform/blob/main/authorization/provision.sh) 面向腾讯自部署宿主，会创建凭据、备份数据库、安装角色及触发器并启动服务。它不是日常重启或升级命令。
 
 Guard、看板与 Run Reader 共用 [multica-runtime:pg17](../../docs/tencent-run-reporter.md#共用运行镜像)。首次安装前确认本机标签与运行中的 Reader 镜像 ID 一致。日常仅切换目标服务，在部署根目录运行 `sudo docker compose -p multica-guard up -d --no-deps --no-build --pull never guard`。切换看板时把末尾的 `guard` 换为 `board`。分别核对服务入口、只读挂载、原端口和未授权拒绝。不要重跑首次安装脚本。
 
 - 部署根目录为 `/opt/multica-guard`，容器将发布目录的 `./code` 挂载到 `/code`。先按挂载布局准备代码、绑定与策略，不能直接把源码目录当成已装配发布包。
 - 核对镜像摘要、网络、证书、访问范围及数据库备份。私钥和数据库凭据保留在受控宿主的 `/etc/multica-guard`。客户端只分发经核对的公开证书。
-- 将首接模块 business_qualification.py 与同版 p023_representative_policy.py 放在部署根目录。在 /opt/multica-guard 放置清单中的 SQL、compose.yaml、compatibility.py 和部署脚本。code/ 按本次发布清单装配服务端代码、策略、读取配置和 SQL，逐项核对引用及摘要，移除旧版专属模块。看板 board-code/ 还需 coverage.json、readers.json 与页面。首次安装一并执行 board_access.sql 与 read_api.sql。仅分发公有证书 cert.pem 到受管客户端目录和原网关 /opt/multica-backend/guard.pem。私钥及数据库凭据留在腾讯。看板独立执行 provision-board.sh，参见[看板部署](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/authorization/docs/board.md)。
+- 将首接模块 business_qualification.py 与同版 p023_representative_policy.py 放在部署根目录。在 /opt/multica-guard 放置清单中的 SQL、compose.yaml、compatibility.py 和部署脚本。code/ 按本次发布清单装配服务端代码、策略、读取配置和 SQL，逐项核对引用及摘要，移除旧版专属模块。看板 board-code/ 还需 coverage.json、readers.json 与页面。首次安装一并执行 board_access.sql 与 read_api.sql。仅分发公有证书 cert.pem 到受管客户端目录和原网关 /opt/multica-backend/guard.pem。私钥及数据库凭据留在腾讯。看板独立执行 provision-board.sh，参见[看板部署](https://github.com/CF-FE/multica-platform/blob/main/authorization/docs/board.md)。
 - 独立运维核验记录应在原授权之外独立保管，含经办身份、时间、原始引用与版本、已核变更范围及异议处置。先核实当前原件及启用后留痕。缺失文本无法还原且影响判定、存在未解异议或核验档案不可验证时拒绝出具。管理员维护可信来源及适用范围。仅凭 challenge 不能授权。独立岗形成判断后，运行时按已核验的绑定自动衔接，不逐笔人工插表。暂停或恢复后重新核验。
 - 安装后核对实际生效的绑定、触发器、数据库权限及授权服务可达性。用获准身份只读验证。隔离试验与真实业务放行分别留证。
 
@@ -50,7 +50,7 @@ Guard、看板与 Run Reader 共用 [multica-runtime:pg17](../../docs/tencent-ru
 
 ## 升级与恢复
 
-按 [Multica 升级清单](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/docs/multica-upgrade-checklist.md) 和 [腾讯升级手册](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/docs/tencent-upgrade.md) 办理。兼容检查需要获准读取源码及数据库的维护环境。
+按 [Multica 升级清单](https://github.com/CF-FE/multica-platform/blob/main/docs/multica-upgrade-checklist.md) 和 [腾讯升级手册](https://github.com/CF-FE/multica-platform/blob/main/docs/tencent-upgrade.md) 办理。兼容检查需要获准读取源码及数据库的维护环境。
 
 ```bash
 # 比较当前源码和目标提交，并核对现网所需表列
@@ -60,11 +60,11 @@ python3 -IB compatibility.py --live /opt/multica --target "$TARGET_COMMIT"
 python3 -IB compatibility.py --live /opt/multica --installed
 ```
 
-升级或恢复前先停止受保护写入，核在途和执行回执，按 [暂停脚本](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/authorization/suspend.sql) 使旧票失效。备份并隔离演练原生表、独立 Schema、函数、触发器和权限的恢复。核对恢复点之后的实际执行，避免回退账本导致额度重复使用。
+升级或恢复前先停止受保护写入，核在途和执行回执，按 [暂停脚本](https://github.com/CF-FE/multica-platform/blob/main/authorization/suspend.sql) 使旧票失效。备份并隔离演练原生表、独立 Schema、函数、触发器和权限的恢复。核对恢复点之后的实际执行，避免回退账本导致额度重复使用。
 
-恢复前运行 [历史审计](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/authorization/audit.sql)，核实变更连续性、权限和已消费回执，再审阅 [恢复脚本](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/authorization/resume.sql) 的前置条件。恢复后重新检查服务与真实身份。无法证明连续性时保持暂停。凡人绑定采用当前基线加启用后留痕，启用前的历史局限不自动适用于其他项目。
+恢复前运行 [历史审计](https://github.com/CF-FE/multica-platform/blob/main/authorization/audit.sql)，核实变更连续性、权限和已消费回执，再审阅 [恢复脚本](https://github.com/CF-FE/multica-platform/blob/main/authorization/resume.sql) 的前置条件。恢复后重新检查服务与真实身份。无法证明连续性时保持暂停。凡人绑定采用当前基线加启用后留痕，启用前的历史局限不自动适用于其他项目。
 
-[返回 Authorization Guard](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/authorization/README.md)
+[返回 Authorization Guard](https://github.com/CF-FE/multica-platform/blob/main/authorization/README.md)
 
 ## 292e51d 切换恢复点
 
@@ -118,7 +118,7 @@ bind 按原卡、动作、对象和用途取唯一 AUTHZ-REQUEST/1 及直接答�
 
 ### 旧作答提醒触发误报
 
-仅适用于 L2 原生自动绑定的 external_effect。原批准成员在本次根问题之前发出的通知，若仅要求中止作答提醒，可在核清原文和当时处置后按本次 scope 澄清。原通知须保留在原始基线且未编辑，独立提醒短句须符合 [notice_clarified](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/authorization/install.sql) 的约束。实际停办、混合指令、对授权题的答复、含糊通知或其他未决信号仍阻断。不得改帖凑格式。
+仅适用于 L2 原生自动绑定的 external_effect。原批准成员在本次根问题之前发出的通知，若仅要求中止作答提醒，可在核清原文和当时处置后按本次 scope 澄清。原通知须保留在原始基线且未编辑，独立提醒短句须符合 [notice_clarified](https://github.com/CF-FE/multica-platform/blob/main/authorization/install.sql) 的约束。实际停办、混合指令、对授权题的答复、含糊通知或其他未决信号仍阻断。不得改帖凑格式。
 
 1. 原成员确认本人原意后，在原通知下直接回复第一份注记。摘要取原评论完整 UTF-8 字节的 SHA-256 小写十六进制。以下两份原件均用 LF，无 BOM、CR 和末尾换行。
 

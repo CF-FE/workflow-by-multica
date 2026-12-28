@@ -40,7 +40,7 @@ Get-FileHash -Algorithm SHA256 -LiteralPath 'D:\fanren-workspace\clou117-1102\in
 
 ## 受管冻结入口
 
-[freeze_script.py](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/fanren-audio/freeze_script.py) 与 guard_writer.py 同目录安装。仅限可将同版正式输入固定为一件已上传原卡附件的场景。多件输入须先按原流程核实整份清单和逐件摘要。客户端只验证指定附件，不会自动核验清单所列其他文件。业务独审仍需核同版及用途。
+[freeze_script.py](https://github.com/CF-FE/multica-platform/blob/main/deployment/fanren-audio/freeze_script.py) 与 guard_writer.py 同目录安装。仅限可将同版正式输入固定为一件已上传原卡附件的场景。多件输入须先按原流程核实整份清单和逐件摘要。客户端只验证指定附件，不会自动核验清单所列其他文件。业务独审仍需核同版及用途。
 
 使用原生 Run 注入的绝对路径 MULTICA_CLI_PATH，不搜索 PATH。取件沿原父帖所在完整线程。附件在另一分支时指定 `--attachment-comment` 原交件评论 UUID。检查写入路径时另读同卡可见的完整评论列表，核冲突、原题与直接答复，不输出无关正文。可见范围不完整时停止。
 
@@ -70,6 +70,6 @@ plan 输出动作清单。check 核回帖路径、同对象唯一原题、执行
 | CLOU-123 | v2 TSV dc928ff3、制作 JSON ee4f0f6b。第 49–61 行核原附件、字节及轮次 |
 | CLOU-125 | v2 候选 bcb3d6ae、正式 TSV 102cf927、冻结清单 b97ab79a。第 37–48 行分别核三份原件、41 轮文本一致性及冻结引用 |
 
-[role_first](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/fanren-audio/role_first.py) 把版本及来源、冻结摘要写入槽位绑定，自身不读输入字节。[role_reader.inspect](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/fanren-audio/role_reader.py) 将受固定摘要约束的单集检查值及装配索引分别与配置比对。[role_cast.native_job](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/fanren-audio/role_cast.py) 重算实际轮次及片段、文字摘要和角色。[win_assembly.prepare](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/fanren-audio/win_assembly.py) 采用前再次对照原生检查、索引与配置。已有校验可在原脚本及可信配置不变时拒绝单份输入替换，不叠加另一套历史脚本规则。新增隔离测试对原生检查值、装配索引分别注入错版及错来源，四项均须拒绝。
+[role_first](https://github.com/CF-FE/multica-platform/blob/main/deployment/fanren-audio/role_first.py) 把版本及来源、冻结摘要写入槽位绑定，自身不读输入字节。[role_reader.inspect](https://github.com/CF-FE/multica-platform/blob/main/deployment/fanren-audio/role_reader.py) 将受固定摘要约束的单集检查值及装配索引分别与配置比对。[role_cast.native_job](https://github.com/CF-FE/multica-platform/blob/main/deployment/fanren-audio/role_cast.py) 重算实际轮次及片段、文字摘要和角色。[win_assembly.prepare](https://github.com/CF-FE/multica-platform/blob/main/deployment/fanren-audio/win_assembly.py) 采用前再次对照原生检查、索引与配置。已有校验可在原脚本及可信配置不变时拒绝单份输入替换，不叠加另一套历史脚本规则。新增隔离测试对原生检查值、装配索引分别注入错版及错来源，四项均须拒绝。
 
 仍缺对同时替换输入和可信配置、绕过制作入口、旧版撤销以及新冻结原帖与正式制作包关联的统一保障。正式启用新版本前，维护人应沿原执行号核负责人回帖、业务独审、原卡权限及 Guard 回执，按同一版本核对实际输入清单。旧样本不回填新许可。

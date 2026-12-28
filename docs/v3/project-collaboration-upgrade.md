@@ -91,7 +91,7 @@ cloud-work 首次精简为 workspace-coordination 1.49.9（修订 172），父�
 
 通用叶子、凡人音频和字幕各一份手册和模板，已从两仓工作树、[同步清单](../../scripts/sync_contracts.py)和凡人首页速查撤下。旧卡按[历史页 ID 和提交](contract-sync.md#作业手册和执行模板首发记录)追溯。通用交办按[交付契约](contracts/delivery.md)，音频、字幕作业与独验用项目同版包。原 Qwen 回程脚本与仍被契约引用的专业依据保留原路径。
 
-**继续维护的 5 份契约**为通用交付、凡人音频、字幕、封面、角色绘画素材。封面与角色绘画未列入现有六份手册模板，不为它们补建旧入口。原契约未换版前仍按已有专业条款验收，不能仅因 Skill 更新就改判。
+**现行 7 份契约**包括[通用交付契约](contracts/delivery.md)和[凡人项目六份专业契约](../../projects/fanren-work/docs/contracts/)（台本、音频、字幕、封面、角色绘画素材、装配）。统一从[工作流仓发布](contract-sync.md)。原卡契约未换版前按原版验收，不能仅因 Skill 更新就改判。
 
 ### 有条件缩减的现有配置
 
@@ -102,14 +102,14 @@ cloud-work 首次精简为 workspace-coordination 1.49.9（修订 172），父�
 | [同步程序](../../scripts/sync_contracts.py)、[推送提醒](../../hooks/pre-push)、凡人项目首页 | 按已退对象缩减 `SOURCES`、`IDS` 和速查链接。某类别全部退出后再撤该类 `FOLDERS` 校验及路径提醒 | 只删源文件会让同步缺件。保留契约发布、原 ID 防重、预演、正文和导航冲突检查。`--manual` 表示手动选页，继续保留 |
 | [全局原则](../service-responsibilities.md)、[协作 Skill](../../skills/workspace-coordination/SKILL.md)、[云端插件](../../plugin/multica-backend/skills/multica-dot/SKILL.md)及[接续说明](../../plugin/multica-backend/skills/multica-dot/references/reconciliation.md) | 替换“按三类资料选版”的现行指引。同步核 Mike、项目负责人、质量岗实际指令、[G8 巡查](../g8-project-patrol-prompt.md)及项目首页 | 只更新仍含旧要求的部分。仓库、工作区挂载、云端实载分别核对。保留协作、权限和异常回程 |
 | 本仓[凡人项目](../../projects/fanren-work/README.md)、[制作依据](../../projects/fanren-work/docs/production-reference-guide.md)、[原方案](project-collaboration-proposal.md)及[架构图解](views/README.md) | 切换现行入口和示例，撤下误导新件的旧速查 | 旧实施记录、事故、复盘、历史原卡不改写。图解随现行说明更新或转历史 |
-| `xianxia-yanyi-storytelling`、`qwen-tts-skill` 及横向岗上的相关挂载 | 先复用原能力。仅当新入口已覆盖且同一岗位跨项目切换可靠，才撤重复的项目专用正文或多余挂载 | 前者跨作品，后者还核真实音频与试听。名称重叠不证明可卸载。先核其他项目、角色、脚本和旧件依赖 |
+| 旧演义与配音共享 Skill | 已退役，不恢复挂载 | 新件使用[本仓项目专业包](../../projects/fanren-work/skills/)，按项目和实岗核验 |
 | 自建逐卡提醒、同一事件的附加唤醒 | 仅退原生 Workflow、`child_done` 或原生提问已可靠覆盖的那一条 | 按[接续退出条件](project-collaboration-implementation-plan.md#0171-原生接续与重复提醒的退出条件)验证真实接手、失败回程、重复事件、换任和停令。先停新、排空旧认领。无法证明覆盖的线索保留 |
 
 ### 专项退出和仍需保留的底线
 
 - **首件 15 分钟独立复核**符合[退出条件](project-collaboration-implementation-plan.md#首件验收与退出)。首件已有不通过结论，不续期、不扩为常规审批。只核末报、原任务 ID 和停用回执，缺回执不宣称已停，也不因此重启业务查询。
 - **CLOU-179 的 V69 路线已终止。** 按[原卡回执](http://10.207.56.3:3000/cloud-work/issues/CLOU-179)，监督服务已恢复禁用。将该次 T001 转窗、补派、试录和配套演练移出后续实施计划。保留原证据、唯一借记、未决窗口与核账能力。停用不等于卸载，不按 `first_*`、`t001_*` 或 `supervisor/` 目录批量删除。
-- **保留共用能力。** [生产接续引擎](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/production_cycle/README.md)还服务封面，[历史装配读取](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/fanren-audio/README.md)仍依赖旧基线。保留 Guard、原号防重、受管写入、目录隔离、独审和专项签认。单集目录权限不覆盖这些职责。
+- **保留共用能力。** [生产接续引擎](https://github.com/CF-FE/multica-platform/blob/main/deployment/production_cycle/README.md)还服务封面，[历史装配读取](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/fanren-audio/README.md)仍依赖旧基线。保留 Guard、原号防重、受管写入、目录隔离、独审和专项签认。单集目录权限不覆盖这些职责。
 - **保留不同范围的查漏。** [腾讯分钟筛查](../unblock-operations.md)、Mike 每日 16:00 查漏、G8 两班巡查和[Run 终态补报](../tencent-run-reporter.md)分别处理特定线索、项目接续、跨域缺口及信箱回执。频率相近不能证明重复。现有记录不足以整停其中任何一项。
 
 ### 录音专项逐项处置
@@ -245,7 +245,7 @@ cloud-work 首次精简为 workspace-coordination 1.49.9（修订 172），父�
 | 1. 定范围 | 项目负责人按项目和交付类型查原卡、已选版本、在途、排队、返工和现有指令。维护方保存当前修订、页面 ID、挂载和导航 | 新件按已验证范围切换，旧件沿定版走完。无法确认依赖时保留原入口 |
 | 2. 验一件 | 公子方提供定版 Skill。优先用已有合格样本的封面类自然新件验证常驻段迁移，字幕和音频各自另验。不得为演示制造任务 | 看制作实物、质量岗独立读取与判断、父级采用和接续。跨项目换岗再核无串用。失败恢复该岗原版指令和选用入口，不重做已有成果 |
 | 3. 撤旧引用 | 负责人核无在途依赖后，维护方按类型切换项目入口、岗位指令和同步范围。原页保留历史读取 | [首页校验](../../scripts/sync_contracts.py#L256-L271)要求旧导航与生成内容一致。先按旧清单核原块，再受控换成新块，同时切新清单，不能先删路径。用[同步测试](../../tests/test_contract_sync.py)覆盖部分退出、既有五契约、导航冲突、旧页不重建及重跑无变化。冲突停写，按原 ID 恢复已核修订，保留并发修改 |
-| 4. 缩提醒 | 运维逐场景比对[接续与失败筛查](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/unblock/pickup.py#L491-L494)的 `continuation_since`、`failure_since` 覆盖与原生回程，只退确认重复的分支 | 排空前保留原认领和回执。漏接恢复该分支，沿原号核在途后补一次。无主、静默和名义完成但无实物仍须有人接回 |
+| 4. 缩提醒 | 运维逐场景比对[接续与失败筛查](https://github.com/CF-FE/multica-platform/blob/be0e74261379ef0dc3ee21672323d956d8f36cdc/unblock/pickup.py#L491-L494)的 `continuation_since`、`failure_since` 覆盖与原生回程，只退确认重复的分支 | 排空前保留原认领和回执。漏接恢复该分支，沿原号核在途后补一次。无主、静默和名义完成但无实物仍须有人接回 |
 
 各项结论沿原卡或原发布记录注明对象、旧版、替代入口、实际结果与未决责任。无需另设退役审批流。回退限于仍有效的配置与资料，不恢复已停录音路线，不回滚已耗额度或撤销记录。
 

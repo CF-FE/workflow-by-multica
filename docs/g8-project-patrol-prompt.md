@@ -86,7 +86,7 @@
 
 12 月 17 日晚按 [7f6bab9](https://github.com/CF-FE/multica-4-dot/blob/7f6bab9/docs/g8-patrol.txt) 读回工作版 `672b983868c8` 和休息版 `491ef047d22f`。20:30 计划槽实际于 20:21:01 启动，游标 126 → 127，P023 v1 对账无重报。该轮早于 [1.0.20 云端验收](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/plugin/README.md#1020-云端验收)，只验证历史回报防重。
 
-新规则沿原两班共享账办理。仅对明确要求核收、有权接续的普通单启用，详见[单件契约及部署验证](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/multica-backend/README.md#普通单的项目核收)和[随包操作规则](../plugin/multica-backend/skills/multica-dot/references/reconciliation.md#项目核收)。
+新规则沿原两班共享账办理。仅对明确要求核收、有权接续的普通单启用，详见[单件契约及部署验证](https://github.com/CF-FE/multica-platform/blob/main/deployment/multica-backend/README.md#普通单的项目核收)和[随包操作规则](../plugin/multica-backend/skills/multica-dot/references/reconciliation.md#项目核收)。
 
 1. 原请求以 `G8-REVIEW/1` 独占首行，信箱按 `lead-v1` 登记。结果持久化后或跨班恢复未结时，核原 job、结果版本与摘要、原帖父链、现任负责人、独立回复权限、在途及已有核收。T5 受管单仍由 Worker 独写。
 2. 仅在无覆盖且校验通过时，将服务返回的 `get_job.project_receipt` 对象原样传给 `reply_issue_thread` 一次。缺参数时查单件路由和权限，保留未结，不手拼、不补发。信箱回报权不授予原帖回复权。
@@ -116,4 +116,4 @@
 3. 自定义指令沿原入口保存，清除重复的旧回帖规则。读回两条计划与自定义指令。若某处未生效或归属冲突，受影响交接保持只读。不要借更新 Prompt 开启写权。
 4. 各核一轮真实后台触发，保留计划号、运行引用、分页覆盖、未结项和回程。对同一原件跨时段复核，Worker 已受理、已投递或待签收时 G8 应零补发。签收票完成与独立核验入账分别对账。没有自然样本则记待验。恢复旧文案时仍须保留有效的 Worker 独写约定和最新游标。
 
-[原生唤醒与腾讯防重](native-wakeup-cloud.md) · [T5 签收](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/docs/v2-handoff-contract.md#t5-的签收兼容) · [私聊核证](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/docs/g8-private-approval-install.md) · [工作流运行手册](deploy/self-hosted-workflow-routing.md) · [到期独立核验追收](../integrations/decision-service/docs/v2/dot-worker.md#已执行但缺独立核验的到期追收)
+[原生唤醒与腾讯防重](native-wakeup-cloud.md) · [T5 签收](https://github.com/CF-FE/multica-platform/blob/main/docs/v2-handoff-contract.md#t5-的签收兼容) · [私聊核证](https://github.com/CF-FE/multica-platform/blob/main/docs/g8-private-approval-install.md) · [工作流运行手册](deploy/self-hosted-workflow-routing.md) · [到期独立核验追收](../integrations/decision-service/docs/v2/dot-worker.md#已执行但缺独立核验的到期追收)

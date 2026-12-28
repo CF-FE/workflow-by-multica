@@ -1,5 +1,7 @@
 # 云端 Dot 与腾讯共用原生唤醒
 
+> 本页保留协作约定和历史回执。平台命令、源码路径及部署步骤以 [multica-platform](https://github.com/CF-FE/multica-platform/blob/main/docs/native-wakeup-cloud.md) 为准，涉及平台程序的命令从该仓根目录运行。
+
 原生唤醒由 Multica 保存，到时或指定 Run 结束时可新建或合并协调员 Run。腾讯原定时轮继续识别漏交接。云端 Dot 只为已获准又缺可靠回程的检查点安排核查。两边共用腾讯原库的写前认领，分别以各自的原生身份办理。无需新增定时任务、代理岗位或自定义命令。
 
 ## 正常入口
@@ -28,9 +30,9 @@
 
 [CLOU-170](http://10.207.56.3:3000/cloud-work/issues/CLOU-170#comment-01a27ed8-8bdb-7581-ab0a-353134de6e7f) 为 [#12907](https://github.com/multica-ai/multica/issues/12907) 的唯一跟踪卡。Mike 先从关联业务卡接手，随后在原卡 [核收现场证据](http://10.207.56.3:3000/cloud-work/issues/CLOU-170#comment-01a28194-6ee9-7ae1-a671-51c774742af9)，[项目负责人已收件](http://10.207.56.3:3000/cloud-work/issues/CLOU-170#comment-01a28194-cc9e-7d43-a3cc-e3d45b4a5e8a)。自动回复只作线索，未确认放行前的撤销重验能力。
 
-原生 CLI 在原外部提问回执下绑定 Mike，规则 `01a28193-7347-759f-b824-7885db29acff`。初始修订 1（已替换）每 12 小时至多 4 次，北京时间 12 月 17 日 21:17 首次到点，12 月 19 日 10:17 到期。[云端新会话复核](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/plugin/README.md#2026-12-17--原线程读写解耦)时规则已启用，触发历史为空，无关联 Run。09:19 完成的是交接。
+原生 CLI 在原外部提问回执下绑定 Mike，规则 `01a28193-7347-759f-b824-7885db29acff`。初始修订 1（已替换）每 12 小时至多 4 次，北京时间 12 月 17 日 21:17 首次到点，12 月 19 日 10:17 到期。[云端新会话复核](https://github.com/CF-FE/multica-platform/blob/main/plugin/README.md#2026-12-17--原线程读写解耦)时规则已启用，触发历史为空，无关联 Run。09:19 完成的是交接。
 
-**现行修订 2**。北京时间 12 月 17 日 10:11:24，按公子授权在 0 次触发、无关联 Run 时原号更新。原父评论、Mike 和只读指令未变。每小时一次，最多 4 次，首次 11:11:24，14:26:24 到期静默结束（为第 4 次预留 15 分钟）。[云端 Dot 1.0.8 验收回执](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/plugin/README.md#2026-12-17--外部等待分级复查)确认只有一条规则，原生列表完整。Mike 旧帖保留为修订 1 的历史记录，查班以原生最新修订为准。
+**现行修订 2**。北京时间 12 月 17 日 10:11:24，按公子授权在 0 次触发、无关联 Run 时原号更新。原父评论、Mike 和只读指令未变。每小时一次，最多 4 次，首次 11:11:24，14:26:24 到期静默结束（为第 4 次预留 15 分钟）。[云端 Dot 1.0.8 验收回执](https://github.com/CF-FE/multica-platform/blob/main/plugin/README.md#2026-12-17--外部等待分级复查)确认只有一条规则，原生列表完整。Mike 旧帖保留为修订 1 的历史记录，查班以原生最新修订为准。
 
 ### CLOU-170 跨班收口
 
@@ -52,14 +54,14 @@
 ## 发布与回退
 
 1. 按[腾讯复查手册](unblock-operations.md)切到 drain 并核空在途。用 `deployment/unblock/build-pickup.py` 打包，核 SHA256SUMS，原子切换 pickup-current。保留 since 和原账本。用 preview 复查，再恢复 active。
-2. 在 jp-vps 单独生成仅供 multica-backend 使用的密钥。腾讯端用 root 管理的 `/usr/local/sbin/multica-wakeup-gate`（[受限入口](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/unblock/gate-entry.py)）作同名专用账号的登录 shell 和强制命令。腾讯 `authorized_keys` 中 JP 专用公钥使用 `from` 限制为 JP 私网源，设置 `restrict` 和固定命令。sudoers 仅许该账号以 multica-unblock 执行 `/usr/bin/python3 -IB /opt/multica-unblock/pickup-current/gate-apply.py`。不传递 PAT、凭据或原帖正文。
-3. jp-vps 的 `MULTICA_WAKE_GATE=/etc/multica-wakeup-gate/ssh.conf` 固定别名 multica-wakeup-gate、内网地址、来源、主机指纹及专用身份，关闭转发和密码登录。先用 status 验连，核无效命令拒绝。按[网关手册](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/multica-backend/README.md)备份和换版，按范围将四项写工具加入 enabled_writes。发布同一私有插件，刷新原连接，在目标会话核对工具发现、原卡与实际回件。
+2. 在 jp-vps 单独生成仅供 multica-backend 使用的密钥。腾讯端用 root 管理的 `/usr/local/sbin/multica-wakeup-gate`（[受限入口](https://github.com/CF-FE/multica-platform/blob/main/deployment/unblock/gate-entry.py)）作同名专用账号的登录 shell 和强制命令。腾讯 `authorized_keys` 中 JP 专用公钥使用 `from` 限制为 JP 私网源，设置 `restrict` 和固定命令。sudoers 仅许该账号以 multica-unblock 执行 `/usr/bin/python3 -IB /opt/multica-unblock/pickup-current/gate-apply.py`。不传递 PAT、凭据或原帖正文。
+3. jp-vps 的 `MULTICA_WAKE_GATE=/etc/multica-wakeup-gate/ssh.conf` 固定别名 multica-wakeup-gate、内网地址、来源、主机指纹及专用身份，关闭转发和密码登录。先用 status 验连，核无效命令拒绝。按[网关手册](https://github.com/CF-FE/multica-platform/blob/main/deployment/multica-backend/README.md)备份和换版，按范围将四项写工具加入 enabled_writes。发布同一私有插件，刷新原连接，在目标会话核对工具发现、原卡与实际回件。
 4. 故障先停新。保留网关保护和原生规则，核腾讯未决认领、jp-vps actions.sqlite3 与原生规则、历史、原父帖。已尝试写入的未知结果只能沿原号复核，禁止换号重发。仅可对确认未尝试写入的认领执行 abort。停用规则后另查原 Run 和漏接信号，单停一条规则不会停止腾讯的独立检查。
 5. 回退先冻结两端涉事写入并排空已受理请求。恢复上一版网关指针及配套配置，确认旧程序不会越过尚存的预约后再回退腾讯端。保留新账本。插件回退用原插件的上一版内容重新发版，保留原 App 和连接。
 
 ## 2026-12-23 主机变更
 
-现在由 jp-vps 的 `multica-backend` 发起唤醒门控连接，`BindAddress` 为 JP 私网地址，腾讯仅为该来源增加受限公钥。反向的[任命读取](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/unblock/appointment-ssh.md)使用另一身份，单独核对双向 ACL 和回包。新主机用 `status` 只读查询得到 `absent`，非法命令退出 64。旧 Vultr 的专用授权未撤销。此轮未新建唤醒或重放未决动作。
+现在由 jp-vps 的 `multica-backend` 发起唤醒门控连接，`BindAddress` 为 JP 私网地址，腾讯仅为该来源增加受限公钥。反向的[任命读取](https://github.com/CF-FE/multica-platform/blob/main/deployment/unblock/appointment-ssh.md)使用另一身份，单独核对双向 ACL 和回包。新主机用 `status` 只读查询得到 `absent`，非法命令退出 64。旧 Vultr 的专用授权未撤销。此轮未新建唤醒或重放未决动作。
 
 ## 2026-12-12 发布与复验（北京时间）
 

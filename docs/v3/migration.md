@@ -23,7 +23,7 @@ workflow-by-multica 是 V3 代码、契约、角色和协作资料的维护仓�
 
 | 入口 | 切换结果 |
 |---|---|
-| 维护仓与记忆 | 工作流、契约和角色在本仓维护，平台服务与备份在 [multica-platform](https://github.com/CF-FE/multica-platform) 维护。Hindsight 显示名 workflow-by-multica，bank ID 仍为 multica-4-dot。原 Git 仓保留追溯。 |
+| 维护仓与记忆 | 工作流、契约和角色在本仓维护，平台服务与备份在 [multica-platform](https://github.com/CF-FE/multica-platform) 维护。Hindsight 显示名 workflow-by-multica，bank ID 仍为 multica-4-dot。原 Git 仓已于 2026-12-28 归档，[末版](https://github.com/CF-FE/multica-4-dot/commit/8d14cf495d13c4ceca601d914457869f2562f251)仅供追溯。新件从本仓选版，平台维护从平台仓取件。 |
 | 项目与平台 | [Decision Service 联调](https://github.com/CF-FE/decision-service/commit/1e43cbe2411b68ce4ecf2067d4fb6067a0019b39)已切至平台仓，[凡人项目](https://github.com/CF-FE/fanren-work/commit/1a9d2a1eaf024deb005f9074cd6390be29bc121e)保留业务资产和原卡选版。七份契约沿原知识页 ID 换源并核对一致。 |
 | 岗位与工具 | 协作 Skill 1.49.22、后端 0.17.3 和 Guard 1.0.25 沿原 ID 更新。Win [取包与独验](../../deployment/dsh-ops/fanren-skill-read.md)按岗位交付完整制作包或同版摘录，不再发放旧音频读本。 |
 | 验收 | 独立检出复验 322 项通过，5 项需要私有输入。Win 已按四岗五包隔离复验。取包核对不构成自然业务交付验收。混合制作脚本不向独审岗分发，缺获准核验入口时须标明未验。 |

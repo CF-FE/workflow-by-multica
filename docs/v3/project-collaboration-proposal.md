@@ -331,7 +331,7 @@
 ### 凡人项目的专项签认顺序
 
 1. 整卡交审时写清内签要求、现任负责人如何接回、G8 怎样获知待签及回执回到哪里。单纯待签保留 `in_review` 或 `in_progress`，不提前关卡。没有可靠回程时，由原主责安排一次获准交接并核接手，不能假定留档会自动唤醒下一手。
-2. 独审人按[专项约定](../../authorization/docs/delegation.md#g8-项目级内部签认)留同版报告后结束 Run。现任项目负责人再用另一 Run 直接回复原评，只写约定送签正文，随后结束 Run。**普通催办、说明和交接另走同卡其他线程。** 在原评或送签请求下追加普通回复可能使请求退出[待签查询](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/authorization/internal_signoff.sql#L37-L61)。
+2. 独审人按[专项约定](../../authorization/docs/delegation.md#g8-项目级内部签认)留同版报告后结束 Run。现任项目负责人再用另一 Run 直接回复原评，只写约定送签正文，随后结束 Run。**普通催办、说明和交接另走同卡其他线程。** 在原评或送签请求下追加普通回复可能使请求退出[待签查询](https://github.com/CF-FE/multica-platform/blob/be0e74261379ef0dc3ee21672323d956d8f36cdc/authorization/internal_signoff.sql#L37-L61)。
 3. G8 查有效委托、两次已完成的 Run、实际材料与独立性。缺证退回，重大争议上送，符合才签认。退回后即使摘要未变，补证也须新独审、新请求。负责人按原号具名核收决定、版本、范围与余项。有权人核关卡条件。内部签认不授关卡权，正式整集接受另核 `episode.accept`、实际落账与 `acceptance_execution`。
 4. **异常恢复先对账。** 若因其他原因阻塞，恢复可签状态前先核旧请求号、回执、当前清单摘要和停令。同版未决沿原号继续。已换版先确认旧请求停用，再恢复并按新版送签。移除清单引用或待签列表为空均不能证明旧件失效或已签。无法确认时停该步，交项目负责人核实。
 
@@ -395,5 +395,5 @@
 ## 核查依据
 
 - [治理原则](../service-responsibilities.md#长期治理原则)、[任务项目归属](../../skills/multica-backend/SKILL.md#任务项目归属)、[交付主责与原卡清单](../../skills/workspace-coordination/references/coordination.md#由原卡清单推进)。
-- [清单与接续](../../skills/workspace-coordination/references/continuation-triggers.md#读取和更新原卡清单)、[原生唤醒](../native-wakeup-cloud.md)、[工作流路由手册](../deploy/self-hosted-workflow-routing.md#2-原生步骤与业务规则)、[既有 ADR-010](../decisions/010-self-hosted-workflow-routing.md) 和[裸调入口](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/raw-judge/README.md)。
+- [清单与接续](../../skills/workspace-coordination/references/continuation-triggers.md#读取和更新原卡清单)、[原生唤醒](../native-wakeup-cloud.md)、[工作流路由手册](../deploy/self-hosted-workflow-routing.md#2-原生步骤与业务规则)、[既有 ADR-010](../decisions/010-self-hosted-workflow-routing.md) 和[裸调入口](https://github.com/CF-FE/multica-platform/blob/main/deployment/raw-judge/README.md)。
 - 本轮只读核对本机 CLI 的 `multica issue create --help`、`multica issue wakeup create --help`，以及凡人项目的 `project get`、`workflow get` 和篇章 `issue children`。已核选项与配置，深层子任务、跨层接续和全程审核效果仍待自然样本验证。

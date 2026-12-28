@@ -1,18 +1,20 @@
 # 原卡决策召回与结果回收实施方案
 
+> 本页保留协作约定和历史回执。平台命令、源码路径及部署步骤以 [multica-platform](https://github.com/CF-FE/multica-platform/blob/main/docs/decision-recall-loop.md) 为准，涉及平台程序的命令从该仓根目录运行。
+
 ## 当前入口
 
 新工作从项目原工作流进入。按原生项目、场景、单元及检查点核已发布规则和执行宿主绑定。已激活 v2 的场景只走项目登记和原登记回传；需有限判断时由该流程沿冻结请求调用服务。只有明确 `route=legacy` 或核实当前场景未启用 v2，原业务负责人才能按现行职责直接判断，确需比较时从原 Run 走既有有限判断入口。路由、写入或投递状态未知时沿原意图核对。
 
-凡人 `cover.internal_review` 的正式新检查点在 mac-work 使用 `~/.config/decision-service/fanren-cover/run`，按原工作流提供冻结输入。其他已核实未启用 v2 的场景，由原业务负责人在原 Run 判断，需要时使用已有授权的有限 MCP，并沿同一路径回证一次。原 `~/.multica/decision-loop/run` 以原任务、检查点、角色和冻结决定为恢复依据。原单元可补齐首次采用和结果；上一阶段人工接管、没有模型决定 ID 时，原单元唯一已发采用回件也可作为结果恢复依据。已有的原生结果继续沿原动作及目标版本对账，反馈沿原事件及修订补缺。用[管理制品构建脚本](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/decision-loop/build-recovery.sh)打包，使宿主入口只接收既有业务范围。知识管理员 Win 入口走原已送达的知识回件。原「待决策」自动交接已退出，历史部署、旧卡统计和补传证据保留如下。
+凡人 `cover.internal_review` 的正式新检查点在 mac-work 使用 `~/.config/decision-service/fanren-cover/run`，按原工作流提供冻结输入。其他已核实未启用 v2 的场景，由原业务负责人在原 Run 判断，需要时使用已有授权的有限 MCP，并沿同一路径回证一次。原 `~/.multica/decision-loop/run` 以原任务、检查点、角色和冻结决定为恢复依据。原单元可补齐首次采用和结果；上一阶段人工接管、没有模型决定 ID 时，原单元唯一已发采用回件也可作为结果恢复依据。已有的原生结果继续沿原动作及目标版本对账，反馈沿原事件及修订补缺。用[管理制品构建脚本](https://github.com/CF-FE/multica-platform/blob/main/deployment/decision-loop/build-recovery.sh)打包，使宿主入口只接收既有业务范围。知识管理员 Win 入口走原已送达的知识回件。原「待决策」自动交接已退出，历史部署、旧卡统计和补传证据保留如下。
 
-同步腾讯 `cloud-work` 的原 `decision-service` Skill 时，按线上 `SOURCE.json` 核对上游原始文件，再运行[渲染脚本](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/decision-loop/render-cloud-work-skill.py)插入[工作区路由段](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/decision-loop/decision-service-routing-overlay.md)。`SOURCE.json` 的顶层提交和摘要指向上游正文，`platform_overlay` 写入该工作区覆盖的提交、路径和实际正文摘要。升级上游先对照并渲染，使用原 Skill ID 与最新 revision，逐字读回生效正文和来源文件。
+同步腾讯 `cloud-work` 的原 `decision-service` Skill 时，按线上 `SOURCE.json` 核对上游原始文件，再运行[渲染脚本](https://github.com/CF-FE/multica-platform/blob/main/deployment/decision-loop/render-cloud-work-skill.py)插入[工作区路由段](https://github.com/CF-FE/multica-platform/blob/main/deployment/decision-loop/decision-service-routing-overlay.md)。`SOURCE.json` 的顶层提交和摘要指向上游正文，`platform_overlay` 写入该工作区覆盖的提交、路径和实际正文摘要。升级上游先对照并渲染，使用原 Skill ID 与最新 revision，逐字读回生效正文和来源文件。
 
 ### 2026-12-02　旧发件入口退役回执
 
 [归档回执](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/docs/archive/%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%8E%A5%E7%BB%AD/decision-handoff.md#2026-12-02旧发件入口退役回执)保留配置、验证与恢复依据。旧自动发件入口已退役。
 
-适用对象是已经绑定项目和运行身份的 Multica 角色。公子授权本轮在本地实现和隔离验证。覆盖两个常用动作：负责人在当前 Run 比较可行路线，负责人在同一原卡报告已经观察到的结果。知识管理员通过自己的入口补案例。[ADR-008](decisions/008-decision-recall-and-outcomes.md) · [现行选路与失败交办](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/docs/unblock-route-selection.md)
+适用对象是已经绑定项目和运行身份的 Multica 角色。公子授权本轮在本地实现和隔离验证。覆盖两个常用动作：负责人在当前 Run 比较可行路线，负责人在同一原卡报告已经观察到的结果。知识管理员通过自己的入口补案例。[ADR-008](decisions/008-decision-recall-and-outcomes.md) · [现行选路与失败交办](https://github.com/CF-FE/multica-platform/blob/main/docs/unblock-route-selection.md)
 
 ## 交付边界与任务责任
 
@@ -23,7 +25,7 @@
 | C　反馈与知识 | 以原身份提交采用、结果或纠正；知识管理员查重后引用、增补或新建，按原 ID 读回 | 事件修订、反馈覆盖、bank/document/operation 三个标识、完整原文摘要 |
 | D　主会话集成 | 作用域绑定、持久检查点、跨 harness CLI、接口审查与故障演练 | 真实 Python 入口、独立与跨模块测试；生产和隔离证据分开报告 |
 
-A、B、C 可并行，只共享检查点契约；D 对集成兼容与证据负责。A 使用现有 Decision Service v1 读写契约；B 使用 Multica 原生 Issue 评论和 Run 接口；C 使用原角色反馈身份以及知识管理员受限代理。三方均以原生回件为权威依据。[决策 v1 接口](../integrations/decision-service/docs/api-contract.md) · [知识管理员受限入口](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/deployment/hindsight/knowledge_project_memory.py)
+A、B、C 可并行，只共享检查点契约；D 对集成兼容与证据负责。A 使用现有 Decision Service v1 读写契约；B 使用 Multica 原生 Issue 评论和 Run 接口；C 使用原角色反馈身份以及知识管理员受限代理。三方均以原生回件为权威依据。[决策 v1 接口](../integrations/decision-service/docs/api-contract.md) · [知识管理员受限入口](https://github.com/CF-FE/multica-platform/blob/main/deployment/hindsight/knowledge_project_memory.py)
 
 ## 从选择到复用
 
@@ -107,7 +109,7 @@ A、B、C 可并行，只共享检查点契约；D 对集成兼容与证据负�
 ## 本地复核入口
 
 - A [决策请求与授权召回](thread://01a22a5e-ade6-7622-965d-1047de71b915?hostId=local)，B [原卡回执与实际投递](thread://01a22a5e-bed7-7692-bc5c-9124b47aefcf?hostId=local)，C [反馈回收与案例复用](thread://01a22a5e-ccf9-7220-b691-088dd00c5314?hostId=local)。三个本地会话均使用 gpt-6.2-sol。主会话复核 D 及整条路径。
-- 单模块及仓库回归使用 `python -B -m unittest discover -s tests -q`。执行全部跨进程契约演练时，用已安装决策服务、MCP SDK、FastMCP、uvicorn 的 Decision Service 虚拟环境，设置 `PYTHONPATH=mcp` 后运行同一命令；详细检查见[端到端测试](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/tests/test_decision_loop_integration.py)。契约演练只绑定本机回环地址，使用临时数据库、临时 HOME、合成权限、业务卡和模型响应。
+- 单模块及仓库回归使用 `python -B -m unittest discover -s tests -q`。执行全部跨进程契约演练时，用已安装决策服务、MCP SDK、FastMCP、uvicorn 的 Decision Service 虚拟环境，设置 `PYTHONPATH=mcp` 后运行同一命令；详细检查见[端到端测试](https://github.com/CF-FE/multica-platform/blob/main/tests/test_decision_loop_integration.py)。契约演练只绑定本机回环地址，使用临时数据库、临时 HOME、合成权限、业务卡和模型响应。
 - 重点比对推荐与实际采用、原卡评论与知识 Run 触发源、稳定反馈事件、原文档摘要，以及下一独立问题返回的案例 ID。服务有回执、知识文档落库、实际业务受益分别取证。
 
 ### 2026-11-30 主会话复核回执
