@@ -25,6 +25,11 @@ class Sources(unittest.TestCase):
                                  {"scripts/check_srt.py"} if name == "fanren-subtitle" else set())
                 for section in reader.SECTIONS[name]:
                     self.assertIn(section, files["SKILL.md"].decode())
+                if name == "fanren-visual":
+                    review = files["SKILL.md"].decode()
+                    self.assertIn("画面品质", review)
+                    self.assertIn("公子已明确否定的版本不得采用", review)
+                    self.assertNotIn("cover.py render", review)
                 if name == "fanren-audio":
                     self.assertIn(b'0.6.1', original["SKILL.md"])
                     self.assertIn(b"station.py verify", files["SKILL.md"])

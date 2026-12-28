@@ -22,7 +22,7 @@ PINS = {
     "fanren-script": "c238b65c1628e8287f0b1fbd7a2f1af35c215414da27d9bac1ebdcf5c62f28c7",
     "fanren-assembly": "822c825ee9192a072b279a469e0e9879fe0771a72d57418c0a868f7581d0fcb1",
     "fanren-subtitle": "ac8818326952aea43e97c4fad6ea8e0425cc7b8dca4ca6466971220a2385ce67",
-    "fanren-visual": "e993e3083aa3e276b31265e4c024a170c25f97bcf9d213a3a5ece84ff7fb4a11",
+    "fanren-visual": "7a6744bf21598f829e836d9c507ca096e3a0375299bac25d52430d7d485abd11",
     "fanren-audio": "4e38ff243059da0d87eb4bfeda7d5ebeaa859146768487031ea1386ff8bafe75",
 }
 PACKAGES = {
