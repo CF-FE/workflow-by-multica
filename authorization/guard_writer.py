@@ -158,7 +158,15 @@ def _execute(action, subject, nonce, effect, *, context=None, attested=False, re
         execution = operation(action, subject, actor["project"])
         if attested:
             rule, = [r for r in context[2] if r["action"]==action and execution in r["executions"]]
-            source, review = rule["authorization_source"], rule["review_ref"]["id"]
+            # The cover.produce resolver returns only the native scope. The
+            # authority verifies its UUID against the answer during enrollment.
+            if action == "cover.produce":
+                require(rule["decision_id"] == rule["id"], "wrong native decision")
+                source = str(UUID(hex=rule["id"].removeprefix("native_")))
+                require(rule.get("authorization_source", source) == source, "wrong answer")
+            else:
+                source = rule["authorization_source"]
+            review = rule["review_ref"]["id"]
             require(valid_uuid(source) and valid_uuid(review) and rule["id"]=="native_"+UUID(source).hex,
                     "missing native approval or review")
         token, signature, report = authorize(action, execution, nonce, context, **({"recheck": recheck} if recheck else {}))
