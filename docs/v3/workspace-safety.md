@@ -108,6 +108,16 @@ python -IB scratch.py release <同一 Run UUID> <create 返回的 receipt>
 3. Win OMP 使用 [tool_call 扩展](../../deployment/workspace-safety/multica-cleanup.ts)。部署时将平台受管 protected-roots.json 与扩展放在同一受保护目录，缺配置拒绝操作。部署前核受保护目录配置和已有扩展，空闲时安装到原账号的 `.omp/agent/extensions`，保留旧版和权限，新会话复验。用只打印文字的探针验证拦截，不在真实工作区试删。遇异常停用相关派发，先保留独立工作树，再按摘要恢复原扩展。资源需回退时，验证另一个隔离入口后再切换。
 4. 原生工作树隔离默认目录。OMP 仅检查受管工具调用里能识别的命令、目标和已登记的旧根。外部脚本、未挂载的工具、独立进程以及绝对路径访问仍需各自的系统权限控制。该扩展不能提供主机级文件隔离，目录回执也不能对抗同账户的恶意进程。
 
+## OMP 原生隔离验收
+
+2026-12-28 在 Windows 上使用 Codex CLI 0.172.0 和 OMP 19.7.0。相同目录执行 `codex sandbox -- whoami.exe`，SSH 会话 0 连接 runner pipe-in 15 秒超时，已登录账号的普通权限交互会话返回 CodexSandboxOffline。此版本无需在 sandbox 后添加 windows。超时发生在 OMP 启动前。使用以下方式复验，保留原有断网和权限策略。
+
+1. 在已登录账号的交互会话运行。远程维护可用一次性计划任务，使用 Interactive、Limited，设超时并在结束后注销。先核离线身份与网络阻断规则。OMP 的 `--offline` 本身不保证断网。
+2. 在独立空目录执行 `codex sandbox -c sandbox_mode=workspace-write -- cmd.exe /d /c <测试脚本>`。只在脚本子进程内将 HOME、USERPROFILE、APPDATA、LOCALAPPDATA、TEMP、TMP 指向该目录，避免打开正式会话数据库。使用合成任务标识和无效占位凭据，不传真实凭据。用 `omp --offline --no-session --no-extensions -e <扩展路径> --mode rpc --no-ui` 配合显式模型名，仅发送一行 `{"type":"get_state"}` 后关闭输入。检查 ready、响应成功和退出码 0。
+3. 先验候选。核岗位空闲且无 OMP 进程，核原文件权限和摘要，先落同目录配置再原子替换扩展。保留原文件到扩展扫描目录之外。对正式路径分别启动两个新进程，一个直接加载扩展，另一个用测试扩展导入正式文件并将注册的 tool_call 回调交给 OMP，同时用内存事件调用该回调。普通查询放行，递归清理、受保护工作目录和命令中指定保护路径均拦截。测试字符串不交给 shell。
+
+本次两次正式路径验证均成功，Windows Node 6 项通过。扩展、平台配置、回退副本 SHA-256 前缀分别为 `1f32aefc2a90d980`、`0c7fd523584580aa`、`013da03a8dc1b5e7`。备份位于原账号 `.multica/integrations/omp-native-v3/cleanup-013da03a.bak`。切换前后五岗空闲，临时任务和 OMP 进程均无残留。仅验原生加载与回调逻辑，未调用模型或验证真实业务 Run 的自动发现。
+
 ## 其他运行时的防护验证（TODO）
 
 暂不新增部署或派发验证任务。现有 DSH 目录隔离验证仍有效，不能据此认定已具备 OMP 的命令拦截能力。
