@@ -6,8 +6,8 @@
 
 | 要找什么 | 入口 |
 |---|---|
-| 只读核验格式、文件摘要、帧数，已有 PCM 时逐字节对照 | fanren-work 的 [verify_pcm16_wav 函数与命令行](../projects/fanren-work/scripts/pcm_wav.py) |
-| 立即使用、核对失败处理 | [最短示例](../projects/fanren-work/docs/pcm-wav.md) · [可运行的合成回归](../projects/fanren-work/tests/test_pcm_wav.py) |
+| 只读核验格式、文件摘要、帧数，已有 PCM 时逐字节对照 | fanren-work 的 [verify_pcm16_wav 函数与命令行](https://github.com/CF-FE/fanren-work/blob/main/scripts/pcm_wav.py) |
+| 立即使用、核对失败处理 | [最短示例](https://github.com/CF-FE/fanren-work/blob/main/docs/pcm-wav.md) · [可运行的合成回归](https://github.com/CF-FE/fanren-work/blob/main/tests/test_pcm_wav.py) |
 | 已验证范围 | CLOU-94。win-work 上只读复算旁白首件 270720 帧、韩立首件 124800 帧，两件整文件 SHA-256 均与原回执一致。新模块用于这次独立核验；历史生产入口沿用原冻结实现。第二个项目采用时在此补证。[原卡核收](http://10.207.56.3:3000/cloud-work/issues/01a21fcf-58c6-7b97-8361-4e8b30f062a9#comment-01a22013-3718-7a6d-926e-8257b5c1dcb2) |
 | 采用前核对 | 标准 44 字节头、非空且含非零样本的 PCM16 WAV。调用方给采样率、声道、文件大小上限、可读路径与预期摘要。音质、选角和放行由项目按原标准验收。 |
 

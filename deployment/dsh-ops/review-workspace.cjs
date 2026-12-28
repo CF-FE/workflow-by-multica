@@ -128,22 +128,24 @@ function nativeRows(check) {
   }
 }
 
-// The only additional roots are the protected, time-limited audio work directories.
-// Use the native active assignment and a fixed directory. Never derive paths from a comment.
-function audioWorkspace(env,read,io=fs,now=Date.now()) {
-  const agent = "956acca2-b8a6-4c52-92fa-3718de77abb7";
-  const ws = "e25be43b-82b6-419d-9085-bb5c5700b1af";
-  const project = "be3d81b3-9bbd-4b58-98f6-6180911cea96";
+// Only the host-installed, time-limited assignment may select this root.
+// Never take a project, path or deadline from the requesting Run.
+function assignmentWorkspace(env,read,config,io=fs,now=Date.now()) {
+  if (!config) return "";
+  const {agent, workspace:ws, project, issue, directory, expires}=config;
+  if (![agent,ws,project,issue].every(uuid) || typeof directory!=="string" ||
+      !/^[a-z]:[\\/]/i.test(directory) || directory.split(/[\\/]/).some(x=>x===".." || x===".") ||
+      typeof expires!=="string" || !Number.isFinite(Date.parse(expires)) ||
+      new Date(expires).toISOString()!==expires) throw Error("Invalid assignment configuration");
   const task = env.MULTICA_TASK_ID;
   if (env.MULTICA_AGENT_ID!==agent || env.MULTICA_WORKSPACE_ID!==ws || !uuid(task) ||
-      now>=Date.parse("2027-01-02T14:10:00Z")) return "";
-  const issue="01a2b2bc-36e1-7b75-bd2b-3f8e455458dd";
+      now>=Date.parse(expires)) return "";
   const r=one(read("issue","runs",issue,"--active"),task);
   if (!r || r.status!=="running" || r.agent_id!==agent || r.issue_id!==issue || r.workspace_id!==ws) return "";
   const card=read("issue","get",issue);
   if (card?.id!==issue || card.project_id!==project || card.workspace_id!==ws || card.status!=="in_progress" ||
       card.assignee_id!==agent || card.assignee_type!=="agent") return "";
-  const target=path.win32.normalize("C:/ProgramData/FanrenAudioLocal/tasks/"+issue+"/work");
+  const target=path.win32.normalize(directory);
   if (!io.existsSync(target) || !same(io.realpathSync.native(target),target) ||
       !io.lstatSync(target).isDirectory()) return "";
   return target;
@@ -172,9 +174,16 @@ function main() {
   };
   const childEnv = {};
   const native = env.MULTICA_TOKEN?.startsWith("mat_") && path.isAbsolute(env.MULTICA_CLI_PATH || "");
-  const audio = native && audioWorkspace(env,readNative);
-  const to = audio || (native ? selectWorkspace(env, cwd, readNative, directories, childEnv) : null);
-  if (audio) childEnv.MULTICA_DSH_TASK_WORKSPACE = audio;
+  const file = path.join(__dirname,"assignment-workspace.json");
+  let assigned;
+  if (native && fs.existsSync(file)) {
+    if (!fs.lstatSync(file).isFile() || !same(fs.realpathSync.native(file),file)) {
+      throw Error("Invalid host assignment file");
+    }
+    assigned = assignmentWorkspace(env,readNative,JSON.parse(fs.readFileSync(file,"utf8")));
+  }
+  const to = assigned || (native ? selectWorkspace(env, cwd, readNative, directories, childEnv) : null);
+  if (assigned) childEnv.MULTICA_DSH_TASK_WORKSPACE = assigned;
   if (to && !childEnv.MULTICA_DSH_TASK_WORKSPACE) childEnv.MULTICA_DSH_REVIEW_WORKSPACE = to;
   const launchEnv = {...env};
   delete launchEnv.MULTICA_DSH_REVIEW_WORKSPACE;
@@ -221,7 +230,7 @@ function fail() {
   process.stdin.pause();
 }
 
-module.exports = { audioWorkspace, cleanupEmpty, selectWorkspace, rewriteExecute, nativeRows };
+module.exports = { assignmentWorkspace, cleanupEmpty, selectWorkspace, rewriteExecute, nativeRows };
 if (require.main === module) {
   try { main(); } catch (_) { fail(); }
 }

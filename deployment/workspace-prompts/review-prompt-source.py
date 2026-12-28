@@ -60,34 +60,93 @@ def check_mac(config, agent, skills, prompt):
         raise SystemExit("Mac reviewer skills differ")
 
 
+def extension_path(deploy, relative):
+    path = (deploy / relative).resolve(strict=True)
+    if Path(relative).is_absolute() or not path.is_relative_to(deploy) or not path.is_file():
+        raise ValueError(f"invalid project file: {relative}")
+    return path
+
+
+def project_sources(project_dir=None):
+    """Extend the base workflow catalogue from an explicitly selected checkout."""
+    workflows = json.loads((ROOT / "review-workflows.json").read_bytes())
+    handoff = json.loads((ROOT / "delivery-handoff.json").read_bytes())
+    reviewers = json.loads((ROOT / "dsh-reviewers.json").read_bytes())
+    segments = ("mac-reviewer", "quality-routing")
+    texts = {name: (ROOT / (name + ".txt")).read_text().rstrip()
+             for name in segments}
+    binding = json.loads((ROOT.parent / "workspace-safety/attachment-binding.json").read_bytes())
+    reviewer_text = (ROOT / "dsh-reviewer.txt").read_text().removesuffix("\n")
+    for reviewer in reviewers:
+        texts[reviewer] = reviewer_text
+        if reviewer == binding["agent"]:
+            first, rest = reviewer_text.split("\n\n", 1)
+            dedicated = (ROOT / "dsh-review-attachments.txt").read_text().rstrip()
+            texts[reviewer] = "\n\n".join((first, dedicated, rest))
+    if project_dir is not None:
+        deploy = project_dir.resolve(strict=True) / "deployment"
+        project = json.loads(extension_path(deploy, "workspace-prompts/review-workflows.json").read_bytes())
+        for key in ("paragraphs", "workflows"):
+            extend(workflows[key], project[key])
+        extend(handoff, json.loads(extension_path(deploy, "workspace-prompts/delivery-handoff.json").read_bytes()))
+        for name in segments:
+            extra = extension_path(deploy, f"workspace-prompts/{name}.txt").read_text().rstrip()
+            if extra:
+                texts[name] += "\n\n" + extra
+        for reviewer, paths in project.get("dsh", {}).items():
+            if reviewer not in reviewers or not isinstance(paths, list) or not paths:
+                raise ValueError(f"invalid reviewer extension: {reviewer}")
+            for relative in paths:
+                path = extension_path(deploy, relative)
+                if path.suffix not in (".md", ".txt"):
+                    raise ValueError(f"invalid prompt path: {relative}")
+                texts[reviewer] = texts[reviewer].removesuffix("\n") + "\n\n" + path.read_text(encoding="utf-8")
+    for workflow_id, order in workflows["workflows"].items():
+        if workflow_id in texts or workflow_id in ("delivery-handoff", "review-workflows"):
+            raise ValueError(f"reserved workflow ID: {workflow_id}")
+        if not isinstance(order, list) or order.count("review_routes") != 1:
+            raise ValueError(f"{workflow_id}: expected one review_routes paragraph")
+        texts[workflow_id] = "\n".join(workflows["paragraphs"][key] for key in order)
+    for name, data in (("review-workflows", workflows), ("delivery-handoff", handoff)):
+        texts[name] = json.dumps(data, ensure_ascii=False, indent=2)
+    return workflows, reviewers, binding, texts
+
+
+def extend(common, additions):
+    duplicate = common.keys() & additions.keys()
+    if duplicate:
+        raise ValueError(f"project cannot replace existing keys: {sorted(duplicate)}")
+    common.update(additions)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("render", "check"))
-    parser.add_argument("id", nargs="?", help="Workflow ID for render")
+    parser.add_argument("command", choices=("render", "lint", "check"))
+    parser.add_argument("id", nargs="?", help="Workflow or DSH reviewer ID, review-workflows, delivery-handoff, quality-routing or mac-reviewer")
+    parser.add_argument("--project-dir", type=Path, help="Project checkout with deployment/workspace-prompts")
     args = parser.parse_args()
     if (args.command == "render") != (args.id is not None):
-        parser.error("render requires an ID; check verifies all configured IDs")
-
-    reviewers = json.loads((ROOT / "dsh-reviewers.json").read_bytes())
-    workflows = json.loads((ROOT / "review-workflows.json").read_bytes())
-    reviewer_text = (ROOT / "dsh-reviewer.txt").read_bytes().decode("utf-8").removesuffix("\n")
-
-    workflow_texts = {
-        workflow_id: "\n".join(workflows["paragraphs"][key] for key in order)
-        for workflow_id, order in workflows["workflows"].items()
-    }
+        parser.error("only render requires an ID")
+    try:
+        workflows, reviewers, binding, texts = project_sources(args.project_dir)
+    except (OSError, TypeError, ValueError, KeyError) as exc:
+        parser.error(str(exc))
     if args.command == "render":
-        if args.id not in workflow_texts:
-            parser.error("render accepts workflow IDs only")
-        sys.stdout.buffer.write(workflow_texts[args.id].encode("utf-8"))
+        if args.id not in texts:
+            parser.error("unknown render target")
+        sys.stdout.buffer.write(texts[args.id].encode("utf-8"))
+        return
+    if args.command == "lint":
+        for workflow_id in workflows["workflows"]:
+            report(workflow_id, texts[workflow_id])
         return
 
     config = json.loads((ROOT / "mac-reviewer.json").read_bytes())
-    routing = (ROOT / "quality-routing.txt").read_text().rstrip()
+    routing = texts["quality-routing"]
     check_team(cli_json("squad", "get", QUALITY_TEAM), cli_json("squad", "member", "list", QUALITY_TEAM),
                cli_json("squad", "briefs", QUALITY_TEAM), config, routing)
     mac = config["id"]
-    prompt = (ROOT / "mac-reviewer.txt").read_text().rstrip()
+    prompt = texts["mac-reviewer"]
     agent = cli_json("agent", "get", mac)
     check_mac(config, agent, cli_json("agent", "skills", "list", mac), prompt)
     # Model selection is maintained in Multica independently of reviewer permissions.
@@ -95,27 +154,20 @@ def main():
     report(QUALITY_TEAM, routing)
     report(mac, prompt)
 
-    binding = json.loads((ROOT.parent / "workspace-safety/attachment-binding.json").read_bytes())
     for reviewer_id, role in reviewers.items():
         agent = cli_json("agent", "get", reviewer_id)
-        expected = reviewer_text
+        expected = texts[reviewer_id]
         if reviewer_id == binding["agent"]:
             if agent["runtime_id"] != binding["runtime"] or agent["workspace_id"] != binding["workspace"]:
                 raise SystemExit(f"{reviewer_id}: attachment runtime differs")
-            first, rest = reviewer_text.split("\n\n", 1)
-            dedicated = (ROOT / "dsh-review-attachments.txt").read_text().rstrip()
-            expected = "\n\n".join((first, dedicated, rest))
-        if role.get("audio_review"):
-            audio = ROOT.parent / "dsh-ops/audio-review-instructions.md"
-            expected += "\n\n" + audio.read_text(encoding="utf-8").removesuffix("\n")
-        expected += "\n\n" + (ROOT / "dsh-reviewer-fanren.txt").read_text(encoding="utf-8")
         if agent["id"] != reviewer_id or agent["instructions"] != expected:
             raise SystemExit(f"{reviewer_id}: reviewer instructions differ")
         if agent["model"] != role["model"] or agent["description"] != role["description"]:
             raise SystemExit(f"{reviewer_id}: reviewer model or description differs")
         report(reviewer_id, expected)
 
-    for workflow_id, expected in workflow_texts.items():
+    for workflow_id in workflows["workflows"]:
+        expected = texts[workflow_id]
         workflow = cli_json("workflow", "get", workflow_id)
         check_review(workflow, workflow_id, expected)
         report(workflow_id, expected)

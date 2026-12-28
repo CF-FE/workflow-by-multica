@@ -47,10 +47,11 @@
 
 ```bash
 set -euo pipefail
+PROJECT=../fanren-work
 WS=e25be43b-82b6-419d-9085-bb5c5700b1af
 mc=(multica --workspace-id "$WS")
 multica version
-python3 -IB deployment/workspace-prompts/review-prompt-source.py check
+python3 -IB deployment/workspace-prompts/review-prompt-source.py check --project-dir "$PROJECT"
 "${mc[@]}" workflow list --output json | jq -c '
   .[] as $f | $f.steps[] | select(.handler.type=="squad" or .handler.type=="agent")
   | [$f.id,$f.project_ids,.status_key,.handler,.route_by_instructions,.next_status_key,.back_status_key]'

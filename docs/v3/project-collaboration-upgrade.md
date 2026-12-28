@@ -10,9 +10,9 @@
 
 **新件按[树形分工](project-collaboration-proposal.md#32-选择依赖和接续方式)办理。** 专业岗按授权使用本岗生产工具和项目 Skill，独审岗使用可独立验证同版结果的入口。跨分支等待由最近共同父级接回。叶子不得以等待事件、清单前置或评论约定绕过同级独立。清单前置只用于本卡内部步骤或父级备料。同级可以澄清接口，不能互派、互催或代签。旧卡按原号接回，不批量改边。下列修订号记录当时状态。
 
-2026-12-27，[专业岗独立履约](project-collaboration-proposal.md)已同步至[共享规范](http://10.207.56.3:3000/cloud-work/docs/2e44fbc1-b9f0-436c-b412-4df07900b8c1)修订 9、[项目入口](http://10.207.56.3:3000/cloud-work/docs/b6c1968b-62be-460c-b044-6f6a4742eb8d)修订 31 和 workspace-coordination 1.49.21（修订 195，原 19 个挂载均启用）。[项目分工](../../deployment/workspace-prompts/fanren-project.txt)已进入项目概览修订 7 及小队指令，8 份成员简报已核对。新项目按[项目级分工与资源配置](project-collaboration-proposal.md#项目分工与资源工具分配)创建。[建项入口](../../skills/multica-backend/SKILL.md#任务项目归属)同步至 0.17.2 修订 89，原 12 个挂载保持启用。同步不授予生产权限，岗位能力仍以实岗交付验收为准。
+2026-12-27，[专业岗独立履约](project-collaboration-proposal.md)已同步至[共享规范](http://10.207.56.3:3000/cloud-work/docs/2e44fbc1-b9f0-436c-b412-4df07900b8c1)修订 9、[项目入口](http://10.207.56.3:3000/cloud-work/docs/b6c1968b-62be-460c-b044-6f6a4742eb8d)修订 31 和 workspace-coordination 1.49.21（修订 195，原 19 个挂载均启用）。[项目分工](https://github.com/CF-FE/fanren-work/blob/main/deployment/workspace-prompts/fanren-project.txt)已进入项目概览修订 7 及小队指令，8 份成员简报已核对。新项目按[项目级分工与资源配置](project-collaboration-proposal.md#项目分工与资源工具分配)创建。[建项入口](../../skills/multica-backend/SKILL.md#任务项目归属)同步至 0.17.2 修订 89，原 12 个挂载保持启用。同步不授予生产权限，岗位能力仍以实岗交付验收为准。
 
-旧篇章派工、跨机首录及独立看护流程退役。[三份历史复盘](https://github.com/CF-FE/multica-4-dot/tree/ddda1ca4d5828893203d5039815db302144d711f/docs/v3)和[原操作手册](https://github.com/CF-FE/multica-4-dot/tree/ddda1ca4d5828893203d5039815db302144d711f/deployment/fanren-audio)仅供追溯。保留原账、防重和失败证据。现行配音工具见[岗位入口](../../deployment/fanren-audio/host416.md)，验收状态查[原卡](http://10.207.56.3:3000/cloud-work/issues/CLOU-416)。
+旧篇章派工、跨机首录及独立看护流程退役。[三份历史复盘](https://github.com/CF-FE/multica-4-dot/tree/ddda1ca4d5828893203d5039815db302144d711f/docs/v3)和[原操作手册](https://github.com/CF-FE/multica-4-dot/tree/ddda1ca4d5828893203d5039815db302144d711f/deployment/fanren-audio)仅供追溯。保留原账、防重和失败证据。现行配音工具见[岗位入口](https://github.com/CF-FE/fanren-work/blob/main/deployment/fanren-audio/host416.md)，验收状态查[原卡](http://10.207.56.3:3000/cloud-work/issues/CLOU-416)。
 
 2026-12-26，任责前验证能力、派工前核齐条件、同类任务复用已验工具并按件核专项授权，已同步至 workspace-coordination 1.49.15（修订 183，19 个原挂载保持启用）、[共享规范](http://10.207.56.3:3000/cloud-work/docs/2e44fbc1-b9f0-436c-b412-4df07900b8c1)修订 4、[项目入口](http://10.207.56.3:3000/cloud-work/docs/b6c1968b-62be-460c-b044-6f6a4742eb8d)修订 26、六岗及凡人、质量两队。以父级派工和回读结果落实，不增加平台拦截器。新篇章查[负责人原卡](http://10.207.56.3:3000/cloud-work/issues/CLOU-324)。
 
@@ -36,7 +36,7 @@
 
 cloud-work 首次精简为 workspace-coordination 1.49.9（修订 172），父级备料规则更新至 1.49.12（修订 176）。原有 19 个挂载及启用状态不变。[共享规范](http://10.207.56.3:3000/cloud-work/docs/2e44fbc1-b9f0-436c-b412-4df07900b8c1)采用协作方案 §3.2，已从[凡人项目入口](http://10.207.56.3:3000/cloud-work/docs/b6c1968b-62be-460c-b044-6f6a4742eb8d)修订 23 引用。[岗位指令片段](../../deployment/workspace-prompts/delivery-handoff.json)已用于协调员、凡人负责人、编剧、音频、视觉、产物处理和凡人小队，质量团队按[审核指令](../../deployment/workspace-prompts/quality-routing.txt)接回。[12-01](http://10.207.56.3:3000/cloud-work/issues/CLOU-177) 的现役子卡保留父子关系，移除 322、181、182 共六条手动依赖。迁移前后四卡 Run 列表一致。原具名字幕和装配职责不变。旧 179 已取消，只供追溯。迁移未启动制作，未验证自然交接。
 
-本节更新 [CLOU-283](http://10.207.56.3:3000/cloud-work/issues/CLOU-283) 演练后的新件做法。下文早期候选和各次演练记录仅说明当时状态。在途任务按原卡指定版本完成。专业操作按原卡指定提交及获准入口执行。历史演练所用 [fanren-work 定版](https://github.com/CF-FE/fanren-work/tree/fe2da1de9a5ab4b22db0bfa9ddd0cedd8d154eea/skills) 仅供追溯。Mac 与 Win 的入口见[宿主说明](../../deployment/dsh-ops/fanren-skill-read.md)。
+本节更新 [CLOU-283](http://10.207.56.3:3000/cloud-work/issues/CLOU-283) 演练后的新件做法。下文早期候选和各次演练记录仅说明当时状态。在途任务按原卡指定版本完成。专业操作按原卡指定提交及获准入口执行。历史演练所用 [fanren-work 定版](https://github.com/CF-FE/fanren-work/tree/fe2da1de9a5ab4b22db0bfa9ddd0cedd8d154eea/skills) 仅供追溯。Mac 与 Win 的入口见[宿主说明](https://github.com/CF-FE/fanren-work/blob/main/deployment/dsh-ops/fanren-skill-read.md)。
 
 - **先验能力再任责。** 按[岗位准入与逐件派工](project-collaboration-proposal.md#32-选择依赖和接续方式)办。同岗同环境复用已验工具，按件核专项授权。用真实交付和返修验证独立性，不把逐单调试或人工接续留给生产岗。音频能装配已有 WAV 不证明能生成台词，视觉核收已有插画不证明能独立制图，字幕与装配即使同岗也分开认定。负责人不得凭职务兼任未经验证的专业岗。
 - **备齐再派工。** 父级按本件契约确认必需原料齐全可读、工具与执行条件可用、权限和验收标准明确后才派工。缺一项或未核实，叶子任务不启动，由父级补齐。 不派音频岗提前查声线或等权限，首件通过不启动整集字幕。台本、音频、视觉、字幕和装配各保留可独立验收的边界。只做其中一项就只派该项。原岗具名交原件、摘要、范围和自检一次，约定通过后直接交父级。交付失败、返工和换版仍由原岗跟到收件。
@@ -50,7 +50,7 @@ cloud-work 首次精简为 workspace-coordination 1.49.9（修订 172），父�
 - 原岗送审前读回 review_submission，核身份、候选、原帖和每件摘要。组长按实际取件与听辨能力选人，核派审送达和目标运行，引用具名报告并完成必要判断、状态回写与接回。原卡指定个人且路由允许时由本人直审。
 - 只补字段核绑定。技术回执失真仍独立复测，重编码查时轴及受影响下游。父级核集成、接缝、选版与可取性。已审未回写沿原号补差额，原状态不明先查在途。按实际接手、错件检出、重复操作和外部催办评估，不按耗时或运行数设限。
 
-[盲审与回程复盘](fanren-blind-review.md)记录《驿雪》的隔离失败和《麦香》的零介入闭环。新台本按同集最近交件逐版递增，编剧和独审分别核前版摘要。受派审核员用普通回复点名组长，留档与需要唤起下一手的回件分开。
+[盲审与回程复盘](https://github.com/CF-FE/fanren-work/blob/main/docs/blind-review.md)记录《驿雪》的隔离失败和《麦香》的零介入闭环。新台本按同集最近交件逐版递增，编剧和独审分别核前版摘要。受派审核员用普通回复点名组长，留档与需要唤起下一手的回件分开。
 
 ### 写入结果不明时如何交证
 
@@ -89,20 +89,20 @@ cloud-work 首次精简为 workspace-coordination 1.49.9（修订 172），父�
 
 ### 6 份旧资料及其发布入口
 
-通用叶子、凡人音频和字幕各一份手册和模板，已从两仓工作树、[同步清单](../../scripts/sync_contracts.py)和凡人首页速查撤下。旧卡按[历史页 ID 和提交](contract-sync.md#作业手册和执行模板首发记录)追溯。通用交办按[交付契约](contracts/delivery.md)，音频、字幕作业与独验用项目同版包。原 Qwen 回程脚本与仍被契约引用的专业依据保留原路径。
+通用叶子、凡人音频和字幕各一份手册和模板，已从两仓工作树、[同步清单](../../scripts/sync_contracts.py)和凡人首页速查撤下。旧卡按[历史页 ID 和提交](https://github.com/CF-FE/workflow-by-multica/blob/3d42f2682020329f6ae1bbda6ac3afdf026c8063/docs/v3/contract-sync.md#作业手册和执行模板首发记录)追溯。通用交办按[交付契约](contracts/delivery.md)，音频、字幕作业与独验用项目同版包。原 Qwen 回程脚本与仍被契约引用的专业依据保留原路径。
 
-**现行 7 份契约**包括[通用交付契约](contracts/delivery.md)和[凡人项目六份专业契约](../../projects/fanren-work/docs/contracts/)（台本、音频、字幕、封面、角色绘画素材、装配）。统一从[工作流仓发布](contract-sync.md)。原卡契约未换版前按原版验收，不能仅因 Skill 更新就改判。
+**现行 7 份契约**包括[通用交付契约](contracts/delivery.md)和[凡人项目六份专业契约](https://github.com/CF-FE/fanren-work/tree/main/docs/contracts/)（台本、音频、字幕、封面、角色绘画素材、装配）。统一从[工作流仓发布](contract-sync.md)。原卡契约未换版前按原版验收，不能仅因 Skill 更新就改判。
 
 ### 有条件缩减的现有配置
 
-**首选收缩质量岗常驻指令。** [现有核对程序](../../deployment/workspace-prompts/review-prompt-source.py#L99-L115)对所有列入核对的审核员都预期附加[凡人封面段](../../deployment/workspace-prompts/dsh-reviewer-fanren.txt)，另对 `audio_review` 岗附加[音频听核段](../../deployment/dsh-ops/audio-review-instructions.md)。分别迁入对应验收入口，跨项目切换和真实取件验证通过后，按岗撤常驻段，同步修改核对程序的预期并读回。该程序只比对配置，单改它不会更新线上指令。保留通用独审、附件处理及 Mac、Win 的工具差异，不能把会读规则当作能实际听音。
+**首选收缩质量岗常驻指令。** [现有核对程序](../../deployment/workspace-prompts/review-prompt-source.py#L99-L115)对所有列入核对的审核员都预期附加[凡人封面段](https://github.com/CF-FE/fanren-work/blob/main/deployment/workspace-prompts/dsh-reviewer-fanren.txt)，另对 `audio_review` 岗附加[音频听核段](https://github.com/CF-FE/fanren-work/blob/main/deployment/dsh-ops/audio-review-instructions.md)。分别迁入对应验收入口，跨项目切换和真实取件验证通过后，按岗撤常驻段，同步修改核对程序的预期并读回。该程序只比对配置，单改它不会更新线上指令。保留通用独审、附件处理及 Mac、Win 的工具差异，不能把会读规则当作能实际听音。
 
 | 现有对象 | 只撤哪些内容 | 反例与保留范围 |
 |---|---|---|
 | [同步程序](../../scripts/sync_contracts.py)、[推送提醒](../../hooks/pre-push)、凡人项目首页 | 按已退对象缩减 `SOURCES`、`IDS` 和速查链接。某类别全部退出后再撤该类 `FOLDERS` 校验及路径提醒 | 只删源文件会让同步缺件。保留契约发布、原 ID 防重、预演、正文和导航冲突检查。`--manual` 表示手动选页，继续保留 |
 | [全局原则](../service-responsibilities.md)、[协作 Skill](../../skills/workspace-coordination/SKILL.md)、[云端插件](../../plugin/multica-backend/skills/multica-dot/SKILL.md)及[接续说明](../../plugin/multica-backend/skills/multica-dot/references/reconciliation.md) | 替换“按三类资料选版”的现行指引。同步核 Mike、项目负责人、质量岗实际指令、[G8 巡查](../g8-project-patrol-prompt.md)及项目首页 | 只更新仍含旧要求的部分。仓库、工作区挂载、云端实载分别核对。保留协作、权限和异常回程 |
-| 本仓[凡人项目](../../projects/fanren-work/README.md)、[制作依据](../../projects/fanren-work/docs/production-reference-guide.md)、[原方案](project-collaboration-proposal.md)及[架构图解](views/README.md) | 切换现行入口和示例，撤下误导新件的旧速查 | 旧实施记录、事故、复盘、历史原卡不改写。图解随现行说明更新或转历史 |
-| 旧演义与配音共享 Skill | 已退役，不恢复挂载 | 新件使用[本仓项目专业包](../../projects/fanren-work/skills/)，按项目和实岗核验 |
+| 项目仓[凡人项目](https://github.com/CF-FE/fanren-work/blob/main/README.md)、[制作依据](https://github.com/CF-FE/fanren-work/blob/main/docs/production-reference-guide.md)、[原方案](project-collaboration-proposal.md)及[架构图解](views/README.md) | 切换现行入口和示例，撤下误导新件的旧速查 | 旧实施记录、事故、复盘、历史原卡不改写。图解随现行说明更新或转历史 |
+| 旧演义与配音共享 Skill | 已退役，不恢复挂载 | 新件使用[项目仓专业包](https://github.com/CF-FE/fanren-work/tree/main/skills/)，按项目和实岗核验 |
 | 自建逐卡提醒、同一事件的附加唤醒 | 仅退原生 Workflow、`child_done` 或原生提问已可靠覆盖的那一条 | 按[接续退出条件](project-collaboration-implementation-plan.md#0171-原生接续与重复提醒的退出条件)验证真实接手、失败回程、重复事件、换任和停令。先停新、排空旧认领。无法证明覆盖的线索保留 |
 
 ### 专项退出和仍需保留的底线
@@ -114,7 +114,7 @@ cloud-work 首次精简为 workspace-coordination 1.49.9（修订 172），父�
 
 ### 录音专项逐项处置
 
-以下按[音频目录](../../deployment/fanren-audio/)的实际文件分类，含本地未提交候选。文件存在不代表已部署。退出日常使用仅取消新作业对它的依赖，不执行旧工具、不删除代码和记录。
+以下按[音频目录](https://github.com/CF-FE/fanren-work/tree/main/deployment/fanren-audio/)的实际文件分类，含本地未提交候选。文件存在不代表已部署。退出日常使用仅取消新作业对它的依赖，不执行旧工具、不删除代码和记录。
 
 | 对象 | 处置建议 |
 |---|---|
@@ -200,7 +200,7 @@ cloud-work 首次精简为 workspace-coordination 1.49.9（修订 172），父�
 ## 契约定交付，Skill 写标准，脚本做执行
 
 - **契约**固定成果、用途、接收人及所采用的标准版本。项目专业标准写在 Skill 共用部分，由契约定版引用，避免复制两份。变更不自动追溯在途任务。
-- **业务与验收 Skill 均由公子这边统一创建和维护。** 合并[旧手册和模板](contract-sync.md#作业手册和执行模板首发记录)中的有效内容作为编制参考。岗位按指定版本使用，遇到缺口回原卡反馈具体反例，不在交付过程中另建或自行改写标准。旧资料保留历史追溯。
+- **业务与验收 Skill 均由公子这边统一创建和维护。** 合并[旧手册和模板](https://github.com/CF-FE/workflow-by-multica/blob/3d42f2682020329f6ae1bbda6ac3afdf026c8063/docs/v3/contract-sync.md#作业手册和执行模板首发记录)中的有效内容作为编制参考。岗位按指定版本使用，遇到缺口回原卡反馈具体反例，不在交付过程中另建或自行改写标准。旧资料保留历史追溯。
 - **程序脚本**承接能固化的步骤，如格式转换、时轴检查、批量比对和结果汇总。优先复用现有程序，Skill 写明适用条件、输入输出、判定标准及异常处理。可计算项全量核对，听感、语义和业务取舍由对应岗位判断。脚本成功退出只证明该次运行结束，仍须查实物。
 - **原卡**承载本件输入、差异、授权边界和交付证据。标准和操作已有定版入口时只引用，不再维护第三份合并手册。
 

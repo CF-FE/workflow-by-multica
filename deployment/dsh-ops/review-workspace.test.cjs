@@ -195,21 +195,26 @@ test("assigned diagnostic still requires explicit delegation and never self-revi
   assert.equal(f.select(),null);
 });
 
-test('416 temporary audio workspace is exact, role-bound and expires',()=>{
-  const {audioWorkspace}=require('./review-workspace.cjs');
-  const env={MULTICA_AGENT_ID:'956acca2-b8a6-4c52-92fa-3718de77abb7',MULTICA_TASK_ID:id(9),
-    MULTICA_WORKSPACE_ID:'e25be43b-82b6-419d-9085-bb5c5700b1af'};
-  const card={id:'01a2b2bc-36e1-7b75-bd2b-3f8e455458dd',project_id:'be3d81b3-9bbd-4b58-98f6-6180911cea96',
-    workspace_id:env.MULTICA_WORKSPACE_ID,status:'in_progress',assignee_type:'agent',assignee_id:env.MULTICA_AGENT_ID};
-  const root='C:/ProgramData/FanrenAudioLocal/tasks/'+card.id;
+test('host assignment is exact, role-bound, optional and expires',()=>{
+  const {assignmentWorkspace}=require('./review-workspace.cjs');
+  const env={MULTICA_AGENT_ID:id(1),MULTICA_TASK_ID:id(9),MULTICA_WORKSPACE_ID:id(2)};
+  const card={id:id(3),project_id:id(4),workspace_id:env.MULTICA_WORKSPACE_ID,
+    status:'in_progress',assignee_type:'agent',assignee_id:env.MULTICA_AGENT_ID};
+  const config={workspace:card.workspace_id,agent:card.assignee_id,issue:card.id,project:card.project_id,
+    directory:'C:/ProgramData/Example/tasks/'+card.id+'/work',expires:"2027-01-02T14:10:00.000Z"};
   const row={id:id(9),agent_id:env.MULTICA_AGENT_ID,issue_id:card.id,workspace_id:card.workspace_id,status:'running'};
   const read=(_,cmd,i)=>cmd==='get'?card:(i===card.id?[row]:[]);
   const io={existsSync:()=>true,realpathSync:{native:x=>x},lstatSync:()=>({isDirectory:()=>true})};
-  const run=()=>audioWorkspace(env,read,io,Date.parse("2026-12-27T00:00:00Z"));
-  assert.equal(run(),require('node:path').win32.normalize(root+'/work'));
-  assert.equal(audioWorkspace(env,read,io,Date.parse("2027-01-02T14:10:00Z")),'');
+  const run=()=>assignmentWorkspace(env,read,config,io,Date.parse("2026-12-27T00:00:00Z"));
+  assert.equal(run(),require('node:path').win32.normalize(config.directory));
+  assert.equal(assignmentWorkspace(env,read,null,io),'');
+  assert.equal(assignmentWorkspace(env,read,config,io,Date.parse(config.expires)),'');
   for(const [obj,k] of [[env,'MULTICA_AGENT_ID'],[row,'status'],[card,'assignee_id'],[card,'project_id'],[row,'id']]){
     const v=obj[k];obj[k]='other';assert.equal(run(),'');obj[k]=v;
   }
-  io.realpathSync.native=()=>'';assert.equal(run(),'');
+  for (const change of [{directory:'relative'}, {directory:'C:/../escape'}, {expires:'invalid'}, {issue:'?'}]) {
+    assert.throws(()=>assignmentWorkspace(env,read,{...config,...change},io));
+  }
+  io.realpathSync.native=()=>'';
+  assert.equal(run(),'');
 });

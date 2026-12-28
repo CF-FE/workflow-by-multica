@@ -1,6 +1,6 @@
 # Workflow by Multica · V3
 
-本仓维护 V3。先查[入口](README.md)和[迁移范围](docs/v3/migration.md)。现行岗位按本仓项目分工及原卡选定的契约和 Skill 履约。roles/ 中的来源资料及 integrations/ 中的接口样例不改变项目授权。
+本仓维护通用 V3 协作能力。按[项目接入边界](docs/v3/project-integration.md)将项目契约、专岗 Skill、专用写者与素材放在项目仓。先查[入口](README.md)和[迁移范围](docs/v3/migration.md)。现行岗位按所属项目仓的项目分工及原卡选定的契约和 Skill 履约。roles/ 中的来源资料及 integrations/ 中的接口样例不改变项目授权。
 
 新旧项目和任务统一遵循[长期治理原则](docs/service-responsibilities.md#长期治理原则)。在有效授权内自主推进，缺证由经办人补，超出权限只问新增决定，结果不明先按原号对账。
 

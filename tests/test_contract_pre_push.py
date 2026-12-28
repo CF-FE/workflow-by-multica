@@ -82,9 +82,15 @@ class PushReminder(unittest.TestCase):
         self.assertIn("--check", result.stderr)
 
     def test_project_contract_reminder(self):
-        path = "projects/fanren-work/docs/contracts/audio.md"
+        path = "docs/contracts/example.md"
         self.commit(path, "v1")
         self.assertIn(path, self.git("push", "-q", "origin", "main"))
+
+    def test_project_mapping_reminder(self):
+        self.commit("contract-sync.json", "{}")
+        notice = self.git("push", "-q", "origin", "main")
+        self.assertIn("contract-sync.json", notice)
+        self.assertIn("--project-dir", notice)
 
     def test_retired_documents_do_not_trigger_reminder(self):
         self.commit("docs/v3/manuals/example.md", "manual")

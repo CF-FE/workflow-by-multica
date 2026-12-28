@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 import runpy
 import unittest
+import tempfile
 
 
 PROMPTS = Path(__file__).resolve().parents[1] / "deployment/workspace-prompts"
@@ -76,15 +77,47 @@ class ReviewRoutingTest(unittest.TestCase):
                 for status in ("done", "in_progress", "in_review", "blocked"):
                     self.assertIn("{{status:" + status + "}}", data["paragraphs"]["review_routes"])
 
-    def test_fanren_member_return_is_distinct_from_status_owner_note(self):
-        data = json.loads((PROMPTS / "review-workflows.json").read_text())
-        keys = data["workflows"]["4a2e1770-6805-458e-9fca-13a026a21a6d"]
-        text = "\n".join(data["paragraphs"][key] for key in keys)
-        self.assertNotIn("审核报告用 /note 留档", text)
-        self.assertIn("仅 fanren-work 团队派审的受派成员用普通回复", text)
-        self.assertIn("具名主审用 /note 留档", text)
-        self.assertIn("运行时验证项目沿用原有 /note", text)
-        for name in ("quality-routing.txt", "mac-reviewer.txt", "dsh-reviewer-fanren.txt"):
-            instructions = (PROMPTS / name).read_text()
-            for term in ("普通回复", "现任队长本人", "在途"):
-                self.assertIn(term, instructions, name)
+    def project(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        folder = Path(temp.name) / "deployment/workspace-prompts"
+        folder.mkdir(parents=True)
+        reviewer = next(iter(SOURCE["project_sources"]()[1]))
+        project = {
+            "workflows": {"test": ["example", "review_routes"]},
+            "paragraphs": {"example": "project-only"},
+            "dsh": {reviewer: ["workspace-prompts/extra.txt"]},
+        }
+        for name in ("mac-reviewer.txt", "quality-routing.txt", "extra.txt"):
+            (folder / name).write_text("project-only")
+        (folder / "delivery-handoff.json").write_text('{"extra": "project-only"}')
+        return folder, project, reviewer
+
+    def test_project_extension_is_explicit_and_shared_workflows_are_unchanged(self):
+        folder, project, reviewer = self.project()
+        (folder / "review-workflows.json").write_text(json.dumps(project))
+        base, reviewers, _, common = SOURCE["project_sources"]()
+        _, _, _, merged = SOURCE["project_sources"](folder.parents[1])
+        self.assertNotIn("test", common)
+        self.assertNotIn("project-only", "".join(common.values()))
+        for key in base["workflows"]:
+            self.assertEqual(merged[key], common[key])
+        self.assertTrue(merged["test"].startswith("project-only\n"))
+        self.assertIn("{{status:done}}", merged["test"])
+        self.assertIn("extra", json.loads(merged["delivery-handoff"]))
+        for name in ("mac-reviewer", "quality-routing", reviewer):
+            self.assertTrue(merged[name].endswith("\n\nproject-only"))
+        for name in reviewers.keys() - {reviewer}:
+            self.assertEqual(merged[name], common[name])
+
+    def test_reject_overrides_unknown_routes_and_escaping_paths(self):
+        folder, project, reviewer = self.project()
+        (folder.parents[1] / "private.txt").write_text("private")
+        for change in (dict(paragraphs={"review_routes": "replacement"}),
+                       dict(workflows={"test": ["example"]}),
+                       dict(workflows={"mac-reviewer": ["review_routes"]}),
+                       dict(dsh={reviewer: ["../private.txt"]}),
+                       dict(dsh={"unknown": ["workspace-prompts/extra.txt"]})):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                (folder / "review-workflows.json").write_text(json.dumps(dict(project, **change)))
+                SOURCE["project_sources"](folder.parents[1])

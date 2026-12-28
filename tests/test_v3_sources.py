@@ -9,49 +9,24 @@ import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-with patch.object(sys, "path", [str(ROOT / "deployment/dsh-ops"), str(ROOT / "scripts"), *sys.path]):
-    import fanren_skill_read as reader
+with patch.object(sys, "path", [str(ROOT / "scripts"), *sys.path]):
     import sync_contracts as sync
 
 
 class Sources(unittest.TestCase):
-    def test_pinned_packages(self):
-        self.assertEqual(reader.REMOTE, f"git@github.com:CF-FE/{sync.REPOSITORY}.git")
-        for name in reader.PINS:
-            with self.subTest(skill=name):
-                original = reader.verified(ROOT / reader.source_path(name), name)
-                files = reader.review_files(name, original)
-                self.assertEqual(set(files) - {"SKILL.md"},
-                                 {"scripts/check_srt.py"} if name == "fanren-subtitle" else set())
-                for section in reader.SECTIONS[name]:
-                    self.assertIn(section, files["SKILL.md"].decode())
-                if name == "fanren-visual":
-                    review = files["SKILL.md"].decode()
-                    self.assertIn("画面品质", review)
-                    self.assertIn("公子已明确否定的版本不得采用", review)
-                    self.assertNotIn("cover.py render", review)
-                if name == "fanren-audio":
-                    self.assertIn(b'0.6.1', original["SKILL.md"])
-                    self.assertIn(b"station.py verify", files["SKILL.md"])
-                    self.assertNotIn(b"station.py produce", files["SKILL.md"])
-                if name == "fanren-subtitle":
-                    self.assertEqual(files["scripts/check_srt.py"], original["scripts/check_srt.py"])
-
     def test_dispatch_rules_agree(self):
         for filename in ("docs/v3/project-collaboration-proposal.md",
                          "skills/workspace-coordination/SKILL.md",
-                         "skills/multica-backend/SKILL.md",
-                         "deployment/workspace-prompts/fanren-project.txt"):
+                         "skills/multica-backend/SKILL.md"):
             with self.subTest(file=filename):
                 rules = (ROOT / filename).read_text()
                 self.assertIn("同级不互设前置", rules)
                 self.assertIn("父级核收", rules)
                 self.assertNotIn("才设硬依赖", rules)
 
-    def test_project_dispatch_uses_workflow_sources(self):
-        prompt = (ROOT / "deployment/workspace-prompts/fanren-project.txt").read_text()
-        self.assertIn(f"CF-FE/{sync.REPOSITORY}", prompt)
-        self.assertIn("projects/fanren-work/", prompt)
+    def test_project_sources_are_external(self):
+        self.assertFalse((ROOT / "projects").exists() and any((ROOT / "projects").glob("*/skills/*")))
+        self.assertEqual(set(sync.SOURCES), {"docs/v3/contracts/delivery.md"})
         for folder in ("skills", "deployment/workspace-prompts"):
             for path in (ROOT / folder).rglob("*"):
                 if path.suffix not in {".md", ".txt", ".json"}:
@@ -70,7 +45,7 @@ class Sources(unittest.TestCase):
         self.assertEqual(set(sync.IDS.values()), set(sync.LEGACY))
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
-            for folder in ("docs/v3", "projects/fanren-work"):
+            for folder in ("docs/v3",):
                 shutil.copytree(ROOT / folder, repo / folder,
                                 ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "views"))
 
@@ -86,5 +61,3 @@ class Sources(unittest.TestCase):
                 src = sync.Source(repo, sync.REPOSITORY, path, head)
                 page = src.render(src.version())
                 self.assertIn(f"/workflow-by-multica/blob/{head}/{path}", page)
-                if src.folder == sync.SPECIFIC:
-                    self.assertIn(f"/workflow-by-multica/blob/{head}/docs/v3/contracts/delivery.md", page)
