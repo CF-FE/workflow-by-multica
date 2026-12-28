@@ -28,6 +28,50 @@ def manifest():
 
 
 class Manifest(unittest.TestCase):
+    def test_external_package_binding_scopes_and_redirection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            folder = root / "workspace-prompts"
+            folder.mkdir()
+            raw = dict(vars(SITE), schema=1, projects={"example": "a"*64},
+                       package_bindings={"example": "release.json"})
+            policy = dict(version="project-packages/1", workspace=SITE.workspace,
+                          repository="git@github.com:CF-FE/example.git",
+                          project=str(uuid4()), revision="b"*40)
+            path = folder / "release.json"
+            path.write_text(json.dumps(policy))
+            site = sync.Site.parse(json.dumps(raw), root / "contracts")
+            self.assertEqual(site.releases["example"], (policy["project"], "b"*40))
+            for field, value in (("workspace", str(uuid4())), ("revision", "main"),
+                                 ("repository", "git@github.com:CF-FE/unrelated.git")):
+                path.write_text(json.dumps(dict(policy, **{field: value})))
+                with self.assertRaisesRegex(ValueError, "发行来源"):
+                    sync.Site.parse(json.dumps(raw), root / "contracts")
+            path.rename(root / "other")
+            path.symlink_to(root / "other")
+            with self.assertRaisesRegex(ValueError, "重定向"):
+                sync.Site.parse(json.dumps(raw), root / "contracts")
+
+    def test_release_drives_links_even_without_contract_edit(self):
+        project = sync.Project.parse(json.dumps(manifest()), SITE)
+        rev, head = "b"*40, "d"*40
+        path = project.contracts[0].path
+        site = replace(SITE, releases={"example": (project.project_id, rev)},
+                       entrypoints={"example": {"overview": [path]}})
+        src = sync.Source(Path("."), "example", path, head, project, site)
+        with patch.object(sync, "git", return_value=b"blob"):
+            self.assertEqual(src.version(), rev)
+            current = "[new](" + src.url(rev, path) + ")"
+            sync.check_entrypoints(src, current, "")
+            for content in ("", current.replace(rev, head), current + current.replace(rev, head)):
+                with self.assertRaisesRegex(ValueError, "入口版本"):
+                    sync.check_entrypoints(src, content, "")
+            with self.assertRaisesRegex(ValueError, "项目身份"):
+                replace(src, project=replace(project, project_id=str(uuid4()))).version()
+        with patch.object(sync, "git", side_effect=[b"", b"new", b"old"]):
+            with self.assertRaisesRegex(ValueError, "来源版本"):
+                src.version()
+
     def test_site_requires_version_scope_and_exact_pages(self):
         raw = dict(vars(SITE), schema=1)
         site = sync.Site.parse(json.dumps(raw))

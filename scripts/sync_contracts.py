@@ -1,6 +1,6 @@
 """手动发布已推送的交付契约。默认预演，不写入共享知识库。"""
 import argparse
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from difflib import unified_diff
 from hashlib import sha256
 import json
@@ -63,10 +63,14 @@ class Site:
     pages: dict
     previous: dict
     projects: dict
+    package_bindings: dict = field(default_factory=dict)
+    releases: dict = field(default_factory=dict)
+    entrypoints: dict = field(default_factory=dict)
 
     @classmethod
-    def parse(cls, raw):
+    def parse(cls, raw, directory=None):
         data = json.loads(raw, object_pairs_hook=unique_fields)
+        require(isinstance(data, dict) and data.get("releases", {}) == {}, "发行必须来自平台包绑定")
         require(isinstance(data, dict) and type(data.get("schema")) is int
                 and data.pop("schema") == 1, "工作区绑定版本无效")
         try:
@@ -81,6 +85,20 @@ class Site:
         require(set(site.previous) <= set(site.pages.values())
                 and all(isinstance(h, str) and re.fullmatch("[a-f0-9]{64}", h)
                         for h in [*site.previous.values(), *site.projects.values()]), "绑定摘要无效")
+        require(isinstance(site.package_bindings, dict) and set(site.package_bindings) <= set(site.projects),
+                "未登记的包绑定")
+        for repo, name in site.package_bindings.items():
+            require(directory and isinstance(name, str) and re.fullmatch(r"[\w-]+[.]json", name), "包绑定文件名无效")
+            path = directory.parent / "workspace-prompts" / name
+            require(path.resolve(strict=True) == path, "包绑定不得重定向")
+            policy = json.loads(path.read_bytes(), object_pairs_hook=unique_fields)
+            require(policy["version"] == "project-packages/1" and policy["workspace"] == site.workspace
+                    and policy["repository"] in ("git@github.com:CF-FE/"+repo+".git", "https://github.com/CF-FE/"+repo+".git")
+                    and COMMIT.fullmatch(policy["revision"]), "专业包发行来源不符")
+            site.releases[repo] = (policy["project"], policy["revision"])
+        require(isinstance(site.entrypoints, dict) and set(site.entrypoints) <= set(site.releases)
+                and all(isinstance(v, dict) and v for v in site.entrypoints.values()),
+                "入口缺少发行绑定")
         return site
 
 
@@ -169,7 +187,12 @@ class Source:
         return self.contract.title
 
     def version(self):
-        rev = git(self.repo, "log", "-1", "--format=%H", self.head, "--", self.path).decode().strip()
+        if self.project and self.site and self.name in self.site.releases:
+            project_id, rev = self.site.releases[self.name]
+            require(project_id == self.project.project_id, "专业包项目身份不符")
+            git(self.repo, "merge-base", "--is-ancestor", rev, self.head)
+        else:
+            rev = git(self.repo, "log", "-1", "--format=%H", self.head, "--", self.path).decode().strip()
         if not rev and not self.contract.id:
             return None  # Newly registered, never pushed to this repo's main.
         require(COMMIT.fullmatch(rev), "缺发布提交 " + self.path)
@@ -359,6 +382,32 @@ def choose(project, plan, nav_needed):
     return {items[int(s) - 1] for s in numbers}
 
 
+def check_entrypoints(src, overview, front):
+    """Only configured current instructions participate. Original issues keep their pins."""
+    site = src.site
+    entries = site.entrypoints.get(src.name, {})
+    for key, paths in entries.items():
+        if key == "home":
+            content = front
+        elif key == "overview":
+            content = overview
+        else:
+            require(str(UUID(key)) == key, "岗位标识无效")
+            agent = cli(site.workspace, "agent", "get", key)
+            require(agent["workspace_id"] == site.workspace and agent["id"] == key
+                    and not agent.get("archived_at"), "岗位身份不符")
+            content = agent["instructions"]
+        require(isinstance(paths, list) and paths, "入口未指定文件")
+        for path in paths:
+            require(re.fullmatch(r"[\w./-]+", path) and ".." not in path.split("/"), "入口路径无效")
+            revision = site.releases[src.name][1]
+            require(git(src.repo, "cat-file", "-t", revision + ":" + path).strip() == b"blob", "入口目标缺失")
+            prefix = f"https://github.com/CF-FE/{src.name}/"
+            versions = re.findall(re.escape(prefix) + r"(?:blob|tree)/([^/\s]+)/"
+                                  + re.escape(path) + r"(?=[#)\s]|$)", content)
+            require(set(versions) == {revision}, f"入口版本不符 {key} {path}")
+
+
 def sync(project, sources, apply=False, *, manual=False):
     site = sources[0].site
     require(site and all(s.site is site for s in sources), "缺少统一工作区绑定")
@@ -379,6 +428,8 @@ def sync(project, sources, apply=False, *, manual=False):
         if item is not None:
             plan[src] = item
     front = home(project)["content"] if project else ""
+    if project and project.repository in site.entrypoints:
+        check_entrypoints(sources[-1], remote["description"], front)
     pages = {s: p for s, (p, _) in plan.items()}
     old_nav = previous_navigation(project, front, pages) if project else ""
     nav_needed = bool(project and (old_nav != navigation(project, pages) or not all(pages.values())))
@@ -499,7 +550,7 @@ def main():
     if args.project_dir:
         require(not args.site.resolve(strict=True).is_relative_to(args.project_dir.resolve(strict=True)),
                 "不能使用项目仓内的工作区绑定")
-    site = Site.parse(args.site.read_bytes())
+    site = Site.parse(args.site.read_bytes(), args.site.resolve(strict=True).parent)
     project, sources = load_sources(args.project_dir, site)
     count = sync(project, sources, args.apply, manual=args.manual)
     print("本次变更" if args.apply or args.manual else "待同步", count)
@@ -511,5 +562,5 @@ if __name__ == "__main__":
         sys.exit(main())
     except (EOFError, KeyboardInterrupt):
         sys.exit("已停止。若中断发生在发布期间，先用 --check 核对结果。")
-    except (ValueError, OSError, subprocess.SubprocessError) as error:
+    except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as error:
         sys.exit(f"同步停止。{error}。先核对原页与 origin/main，禁止盲目重发。")

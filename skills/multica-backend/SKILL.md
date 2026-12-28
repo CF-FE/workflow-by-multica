@@ -2,7 +2,7 @@
 name: multica-backend
 description: Inspect and operate authorized Multica instances with the CLI or REST API. Use for Issue, Run, workflow, runtime and inbox operations, Daemon verification, authentication troubleshooting, authorized wakeups and administration, or finding, creating, migrating and maintaining workspace Docs（知识库）.
 metadata:
-  version: "0.17.5"
+  version: "0.17.6"
 ---
 
 # Multica 后端接入
@@ -42,7 +42,7 @@ Win DSH 只读脱敏结构化附件用[工作树附件隔离](references/access.
 
 ## Daemon 与原卡验证
 
-受管动作按[腾讯服务端撤销核验](references/access.md#腾讯服务端撤销核验)查原件和实际写者。P023 额度已用尽，只读对账。
+受管动作按[腾讯服务端撤销核验](references/access.md#腾讯服务端撤销核验)查原件和实际写者。已耗尽的授权仅可按原号对账。
 
 涉及上游工单、GitHub Issue 等外部回件，按[外部等待复查](references/cli-v0.16.0.md#外部等待复查)核实事件来源和回收人。按实际阻塞程度选择原生复查间隔，调档先核历史、剩余次数及截止时间，沿原规则操作。只读跟进不包含对外发言授权。
 

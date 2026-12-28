@@ -28,7 +28,7 @@
 ```sh
 python3 -B -m unittest discover -s tests
 python3 -B -m unittest discover -s deployment/workspace-safety
-python3 -B -m unittest discover -s deployment/fanren-audio -p test_managed_voice.py
+python3 -B -m unittest discover -s ../fanren-work/deployment/fanren-audio -p test_managed_voice.py
 node --test deployment/dsh-ops/*.test.cjs deployment/workspace-safety/guard.test.mjs
 ```
 
