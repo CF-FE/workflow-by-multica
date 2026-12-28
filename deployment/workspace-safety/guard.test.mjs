@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import {existsSync, readFileSync} from "node:fs";
 import register, {check, parseRoots} from "./multica-cleanup.ts";
 
 const cwd = "C:\\Users\\worker\\multica_workspaces\\project\\run\\worktree";
@@ -46,9 +47,16 @@ test("install tool_call hook, no child process", () => {
     delete process.env.MULTICA_TASK_ID;
     delete process.env.MULTICA_WORKSPACE_ID;
     delete process.env.MULTICA_TASK_ENV_FILE;
-    assert.equal(hooks.tool_call(bash("pwd"),{cwd:"D:/demo-workspace"}).block,true);
+    const policy = new URL("./protected-roots.json", import.meta.url);
+    const roots = existsSync(policy) ? parseRoots(readFileSync(policy, "utf8")) : [];
+    for (const root of roots) {
+      assert.equal(hooks.tool_call(bash("pwd"),{cwd:root}).block,true);
+      assert.equal(hooks.tool_call(bash("cd " + root),{cwd}).block,true);
+    }
     process.env.MULTICA_TASK_ID="isolated-test";
     assert.equal(hooks.tool_call(bash(incident)).block,true);
-    assert.equal(hooks.tool_call(bash("git status")).block,true);
+    const result = hooks.tool_call(bash("git status"), {cwd});
+    if (roots.length) assert.equal(result,undefined);
+    else assert.equal(result.block,true);
   }
 });

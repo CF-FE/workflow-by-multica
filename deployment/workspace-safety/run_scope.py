@@ -7,7 +7,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import secrets
 import stat
 import subprocess
 import sys
@@ -56,8 +55,9 @@ def identity(cwd, env):
 
 
 def scratch(cwd):
-    folder = cwd / (".run-" + secrets.token_hex(8))
-    folder.mkdir(mode=0o700)
+    # The managed Windows tempfile adapter inherits the verified Run ACL.
+    # Explicit 0700 there would exclude the restricted token's second SID.
+    folder = Path(tempfile.mkdtemp(prefix=".run-", dir=cwd))
     require(plain(folder).resolve(strict=True) == folder, "redirected_temp")
     return folder
 

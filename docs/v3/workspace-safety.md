@@ -86,6 +86,8 @@
 
 ### 新增固定发布源核证
 
+当前 Win 附件入口按[平台岗位配置](https://github.com/CF-FE/multica-platform/blob/main/deployment/workspace-prompts/dsh-review-attachments.txt)核实。受限令牌下由受管 tempfile 适配器继承 Run 权限。当前包与验证边界见[整改记录](remediation.md#本轮核验记录)。下列历史包不作为取包入口。
+
 2026-12-21，Win 受管验收包 `815f0e82bd90d32d570a5d62465184e69edbb32f82094763c3fd9582ac841900`。14 文件逐件核符，23 项隔离测试通过。新增[只读程序](https://github.com/CF-FE/fanren-work/blob/main/deployment/workspace-safety/public_evidence.py)仅支持受审角色、原卡和固定发布源两份材料，拒绝重定向、错源、超长和无对应委派。正文筛选用[原卡提供的同摘要快照](http://10.207.56.3:3000/cloud-work/issues/CLOU-177#comment-01a297c3-f52b-7448-85de-406564081d06)离线验证。维护侧直连超时，未证明质量岗现场取源；连接条件不变时不派。回退时停用新模式，原附件与评论功能可退回前一版受管入口。
 
 ## 临时文件
