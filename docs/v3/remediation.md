@@ -41,7 +41,7 @@
 
 - R1、R2　[平台绑定](https://github.com/CF-FE/multica-platform/blob/0d4d51b09e4875c4f2f486604348445e6eb50b34/deployment/contracts/cloud-work.json)以 4672c12 为专业发行。项目概览修订 12、首页 39、三岗新件指令和六份原契约页已核，含通用页共七页相符。新件按原卡区分无字插画、带字封面和角色素材。[概览原卡](http://10.207.56.3:3000/cloud-work/issues/CLOU-425#comment-01a2bade-d5b0-75c5-8472-c53c8b820eb8)记录定向编辑失败及工作区所有者核对原文后完成更新。平台四册 11 处链接、通用仓测试与受托审批入口已修复。
 - R3、R4　[项目维护提交](https://github.com/CF-FE/fanren-work/commit/34cf12ae6d3fbd08d93772d1d13f0d0ae08e651f)承接专项停令及发行导出。单独检出专业发行，五包目录含宿主忽略文件时，Git 原件与五份独验摘录通过核验。运行缓存仍检查全部文件，未更换运行读取器。
-- R5、R6　[平台兼容检查](https://github.com/CF-FE/multica-platform/commit/4d6e7597fdc55b717061162bc3262398ba5037b7)已核。Mac 既有接续发行 a3988dd8 共 37 件。候选 5d8249ea 的 role_window.py、role_cast.py、managed_voice.py 不同，未启用。旧适配保留原单兼容。客户端取经核版源，服务端不代作客户端，错配测试已覆盖。
+- R5、R6　[平台兼容检查](https://github.com/CF-FE/multica-platform/commit/4d6e7597fdc55b717061162bc3262398ba5037b7)已核。原 Mac 接续发行 a3988dd8 已退役，涉及 role_window.py、role_cast.py、managed_voice.py 的候选 5d8249ea 未启用。客户端取经核版源，服务端不代作客户端，错配测试已覆盖。
 - R7　[四岗实取、独审与统筹核收](http://10.207.56.3:3000/cloud-work/issues/CLOU-420#comment-01a2bade-d2a8-7a98-9647-1156c2e248b5)。421 首次上游 502 无工具记录，另起原卡新 Run。421–424 各五次成功，20 份返回清单逐一重算摘要与角色范围。验收不含已回收目录的事后检查、跨账号隔离或生产许可。
 - R8　第二项目 6340975 与 52fc0a9 在隔离目录四轮切换，每轮启动新进程验证完整包和独验副本。共八次取包、反选拒绝和跨项目身份拒绝。两版载荷相同，未测试线上切回。平台[上游检查](https://github.com/CF-FE/multica-platform/actions/runs/52222089412)和[候选检查](https://github.com/CF-FE/multica-platform/actions/runs/52222096006)已手动触发并通过，定时调度另看自然运行。
 
@@ -50,6 +50,12 @@
 [独立复审](thread://01a2badf-c3b2-7d70-b70a-8e6466f085da)对首轮实施给出有条件通过，发现两处 R1 漏检。已[补齐入口路径](https://github.com/CF-FE/multica-platform/commit/7b7dbc3adc1b9e658c185c03398b2d87a645a13a)，校验时按 URL 路径区分提交、查询参数及锚点。独立复核人用线上原文核首页 12 项、概览 4 项、三个岗位各 1 项。原文全部通过。逐项改为 main 或在原文后追加旧版带查询参数的链接，38 个反例均拒绝。历史 ADR、允许浮动的素材入口及在途选版不随新件强制更新。
 
 线上原 Skill 已读回本轮变更，协作规范修订 204，后端接入修订 100。二轮结论限上述 R1–R8 的实测范围。签名、整机权限、不同载荷的真实生产回退、旧单续办及配音整岗验收各沿原流程，不能据本次核收放行。
+
+### 旧音频生产接续专项退役
+
+2026-12-28 核原卡、定时任务、运行进程、票据、待送和终态后，Mac 切至 cc877677，26 套历史发行移出活动目录，保留封面和原号只读查询。Windows 旧角色包及单票桥共 8 个入口拒绝执行。V3 配音岗的同名依赖独立，416 原停令和未决结果不变。核账见[平台退役手册](https://github.com/CF-FE/multica-platform/blob/db6bacd77bcd5a747e2fcb8ec6d64bfe2d9efb66/deployment/production_cycle/retired-audio.md)。
+
+Mac 18 条登记逐一核回，4 条仍待观察。Windows 37 笔终态保持原样。独立复审发现只校验请求会漏报终态变化，补充终态与原号映射双摘要后复核通过。映射只证明与本次快照一致。禁止用历史备份恢复旧派录。
 
 ## 放行与回退
 
