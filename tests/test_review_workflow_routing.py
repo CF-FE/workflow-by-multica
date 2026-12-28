@@ -1,3 +1,6 @@
+import hashlib
+import subprocess
+import sys
 import json
 from pathlib import Path
 import runpy
@@ -11,63 +14,70 @@ SOURCE = runpy.run_path(str(PROMPTS / "review-prompt-source.py"))
 
 class ReviewRoutingTest(unittest.TestCase):
     def setUp(self):
+        self.site = {"workspace": "demo", "quality_team": "team", "project_ids": {"review": ["x", "y"]}}
         self.step = {
             "status_key": "in_review",
             "instructions": "通过后进入 {{status:done}}",
-            "handler": {"type": "squad", "id": SOURCE["QUALITY_TEAM"]},
+            "handler": {"type": "squad", "id": self.site["quality_team"]},
             "route_by_instructions": True,
         }
-        self.workflow = {"id": "review", "steps": [self.step, {"status_key": "done"}]}
+        self.workflow = {"workspace_id": "demo", "id": "review", "project_ids": ["y", "x"], "steps": [self.step, {"status_key": "done"}]}
+
+    def test_wrong_project_binding_is_rejected(self):
+        for actual in (None, ["x"], ["x", "z"], ["x", "y", "y"]):
+            with self.subTest(actual=actual), self.assertRaisesRegex(SystemExit, "unexpected project"):
+                SOURCE["check_review"](self.site, dict(self.workflow, project_ids=actual),
+                                       "review", self.step["instructions"])
 
     def test_team_requires_leader_and_member_delivery(self):
         check = SOURCE["check_team"]
         config = {"id": "mac", "role": "review"}
-        team = dict(id=SOURCE["QUALITY_TEAM"], workspace_id=SOURCE["WORKSPACE"],
+        team = dict(id=self.site["quality_team"], workspace_id=self.site["workspace"],
                     leader_id="win", handoff_mode="leader", instructions="dispatch")
         members = [dict(member_type="agent", member_id="win", role="leader"),
                    dict(member_type="agent", member_id="mac", role="review")]
         rows = [dict(member_id=m["member_id"], is_leader=m["role"] == "leader",
                      brief="dispatch") for m in members]
         briefs = dict(handoff_mode="leader", briefs=rows)
-        check(team, members, briefs, config, "dispatch")
+        check(self.site, team, members, briefs, config, "dispatch")
         for changed in (rows[:1], [rows[0], dict(rows[1], brief="stale")],
                         [rows[0], dict(rows[1], is_leader=True)]):
             with self.assertRaises(SystemExit):
-                check(team, members, dict(briefs, briefs=changed), config, "dispatch")
+                check(self.site, team, members, dict(briefs, briefs=changed), config, "dispatch")
         for change in (dict(handoff_mode="direct"), dict(instructions="dispatch dispatch")):
             with self.assertRaises(SystemExit):
-                check(dict(team, **change), members, briefs, config, "dispatch")
+                check(self.site, dict(team, **change), members, briefs, config, "dispatch")
 
     def test_mac_rejects_wrong_runtime_permissions_or_missing_skill(self):
-        config = json.loads((PROMPTS / "mac-reviewer.json").read_text())
+        config = dict(id="mac", skills=["review"], agent=dict(runtime_id="host", custom_args=["check"], permission_mode="public_to"))
         check = SOURCE["check_mac"]
-        ws = SOURCE["WORKSPACE"]
+        ws = self.site["workspace"]
         agent = dict(config["agent"], workspace_id=ws, id=config["id"], instructions="expected",
                      invocation_targets=[dict(target_type="workspace", target_id=ws)])
         skills = [dict(name=name, enabled=True) for name in config["skills"]]
-        check(config, agent, skills, "expected")
-        check(config, dict(agent, model="gpt-6.1-terra", thinking_level=""), skills, "expected")
-        check(config, dict(agent, model="other", thinking_level="medium"), skills, "expected")
+        check(self.site, config, agent, skills, "expected")
+        check(self.site, config, dict(agent, model="gpt-6.1-terra", thinking_level=""), skills, "expected")
+        check(self.site, config, dict(agent, model="other", thinking_level="medium"), skills, "expected")
         for change in (dict(runtime_id="other"), dict(custom_args=[]), dict(invocation_targets=[]),
                        dict(permission_mode="private"), dict(instructions="old")):
             with self.assertRaises(SystemExit):
-                check(config, dict(agent, **change), skills, "expected")
+                check(self.site, config, dict(agent, **change), skills, "expected")
         with self.assertRaises(SystemExit):
-            check(config, agent, skills[:-1], "expected")
+            check(self.site, config, agent, skills[:-1], "expected")
 
     def test_fixed_or_missing_routing_rejected_even_when_instructions_match(self):
         check = SOURCE["check_review"]
-        check(self.workflow, "review", self.step["instructions"])
+        check(self.site, self.workflow, "review", self.step["instructions"])
         for change in ({"route_by_instructions": False}, {"next_status_key": "done"},
                        {"back_status_key": "in_progress"}, {"handler": {"type": "none"}}):
             with self.subTest(change=change), self.assertRaises(SystemExit):
                 changed = dict(self.workflow, steps=[dict(self.step, **change), self.workflow["steps"][1]])
-                check(changed, "review", self.step["instructions"])
+                check(self.site, changed, "review", self.step["instructions"])
 
     def test_missing_reference_rejected(self):
         self.workflow["steps"].pop()
         with self.assertRaisesRegex(SystemExit, "unavailable.*done"):
-            SOURCE["check_review"](self.workflow, "review", self.step["instructions"])
+            SOURCE["check_review"](self.site, self.workflow, "review", self.step["instructions"])
 
     def test_every_review_includes_one_common_route_with_all_outcomes(self):
         data = json.loads((PROMPTS / "review-workflows.json").read_text())
@@ -77,47 +87,96 @@ class ReviewRoutingTest(unittest.TestCase):
                 for status in ("done", "in_progress", "in_review", "blocked"):
                     self.assertIn("{{status:" + status + "}}", data["paragraphs"]["review_routes"])
 
-    def project(self):
+
+class BindingTest(unittest.TestCase):
+    def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        folder = Path(temp.name) / "deployment/workspace-prompts"
-        folder.mkdir(parents=True)
-        reviewer = next(iter(SOURCE["project_sources"]()[1]))
-        project = {
-            "workflows": {"test": ["example", "review_routes"]},
-            "paragraphs": {"example": "project-only"},
-            "dsh": {reviewer: ["workspace-prompts/extra.txt"]},
-        }
-        for name in ("mac-reviewer.txt", "quality-routing.txt", "extra.txt"):
-            (folder / name).write_text("project-only")
-        (folder / "delivery-handoff.json").write_text('{"extra": "project-only"}')
-        return folder, project, reviewer
+        self.root = Path(temp.name)
+        self.binding = self.root / "workspace.json"
+        self.site = dict(workspace="demo", quality_team="team", projects={}, project_ids={"first":["p1"], "second":["p2"]},
+                         attachment=dict(agent="auditor", runtime="isolated"),
+                         workflows={"standard": "first", "decision": "second"})
+        (self.root / "mac-reviewer.json").write_text('{"id":"mac"}')
+        (self.root / "dsh-reviewers.json").write_text('{"auditor": {}, "another": {}}')
+        for name in ("mac-reviewer", "quality-routing", "dsh-reviewer", "dsh-review-attachments"):
+            (self.root / (name + ".txt")).write_text("common\n\n" + name)
+        self.load = SOURCE["project_sources"]
 
-    def test_project_extension_is_explicit_and_shared_workflows_are_unchanged(self):
-        folder, project, reviewer = self.project()
-        (folder / "review-workflows.json").write_text(json.dumps(project))
-        base, reviewers, _, common = SOURCE["project_sources"]()
-        _, _, _, merged = SOURCE["project_sources"](folder.parents[1])
-        self.assertNotIn("test", common)
-        self.assertNotIn("project-only", "".join(common.values()))
-        for key in base["workflows"]:
-            self.assertEqual(merged[key], common[key])
-        self.assertTrue(merged["test"].startswith("project-only\n"))
-        self.assertIn("{{status:done}}", merged["test"])
-        self.assertIn("extra", json.loads(merged["delivery-handoff"]))
-        for name in ("mac-reviewer", "quality-routing", reviewer):
-            self.assertTrue(merged[name].endswith("\n\nproject-only"))
-        for name in reviewers.keys() - {reviewer}:
-            self.assertEqual(merged[name], common[name])
+    def register(self, name, reviewer):
+        target = self.root / name / "deployment/workspace-prompts"
+        target.mkdir(parents=True)
+        project = dict(workflows={name: [name, "review_routes"]}, paragraphs={name: name},
+                       dsh={reviewer: ["workspace-prompts/extra.txt"]})
+        for file in ("mac-reviewer.txt", "quality-routing.txt", "extra.txt"):
+            (target / file).write_text(name)
+        (target / "review-workflows.json").write_text(json.dumps(project))
+        (target / "delivery-handoff.json").write_text(json.dumps({name: name}))
+        self.site["project_ids"][name] = [name]
+        self.site["projects"][name] = dict(
+            workflows=[name], dsh=project["dsh"],
+            sha256={"workspace-prompts/" + f.name: hashlib.sha256(f.read_bytes()).hexdigest()
+                    for f in target.iterdir()})
+        self.binding.write_text(json.dumps(self.site))
+        return self.root / name
 
-    def test_reject_overrides_unknown_routes_and_escaping_paths(self):
-        folder, project, reviewer = self.project()
-        (folder.parents[1] / "private.txt").write_text("private")
-        for change in (dict(paragraphs={"review_routes": "replacement"}),
-                       dict(workflows={"test": ["example"]}),
-                       dict(workflows={"mac-reviewer": ["review_routes"]}),
-                       dict(dsh={reviewer: ["../private.txt"]}),
-                       dict(dsh={"unknown": ["workspace-prompts/extra.txt"]})):
-            with self.subTest(change=change), self.assertRaises(ValueError):
-                (folder / "review-workflows.json").write_text(json.dumps(dict(project, **change)))
-                SOURCE["project_sources"](folder.parents[1])
+    def test_explicit_binding_required(self):
+        workflows, roles, site, text = self.load()
+        self.assertEqual((roles, site), ({}, {}))
+        self.assertEqual(set(workflows["workflows"]), {"standard", "decision"})
+        self.assertNotIn("mac-reviewer", text)
+        self.binding.write_text("{}")
+        with self.assertRaises(ValueError):
+            self.load(binding=self.binding)
+        for args in (["check"], ["render", "standard"], ["lint", "--project-dir", str(self.root)]):
+            result = subprocess.run([sys.executable, "-IB", str(PROMPTS / "review-prompt-source.py"), *args],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("--binding", result.stderr)
+
+    def test_existing_template_rendering_and_dedicated_reviewer_order(self):
+        project = self.register("alpine", "auditor")
+        _, _, _, texts = self.load(project, self.binding)
+        self.assertTrue(texts["auditor"].startswith("common\n\ncommon\n\ndsh-review-attachments\n\ndsh-reviewer\n\n## 项目专项规则 · alpine"))
+        self.assertIn("其他项目跳过本节", texts["auditor"])
+        self.assertEqual(texts["another"], "common\n\ndsh-reviewer")
+        self.assertIn("mac-reviewer\n\n## 项目专项规则 · alpine", texts["mac-reviewer"])
+        for name, expected in {
+            "first": "9234cbf92364ea291e7fe6a1aa216c0d24311d65b17d85e6aa14eb6320afb297",
+            "second": "2e06a97d472366b0f9f8bb9c22ff42743ec0b62706f8d6acf190720802b606d3",
+        }.items():
+            self.assertEqual(hashlib.sha256(texts[name].encode()).hexdigest(), expected)
+
+    def test_project_isolation(self):
+        a = self.register("alpine", "auditor")
+        b = self.register("marine", "another")
+        _, _, _, base = self.load(binding=self.binding)
+        for current, other, target, untouched in ((a, b, "auditor", "another"), (b, a, "another", "auditor")):
+            _, _, _, texts = self.load(current, self.binding)
+            self.assertNotIn(other.name, "".join(texts.values()))
+            self.assertEqual(texts[untouched], base[untouched])
+            for key in ("first", "second"):
+                self.assertEqual(texts[key], base[key])
+            for key in ("mac-reviewer", "quality-routing", target):
+                self.assertTrue(texts[key].startswith(base[key] + "\n\n## 项目专项规则 · " + current.name))
+                self.assertTrue(texts[key].endswith("\n\n" + current.name))
+            self.assertTrue(texts[current.name].startswith(current.name + "\n"))
+            self.assertIn(current.name, json.loads(texts["delivery-handoff"]))
+
+    def test_project_cannot_grant_itself_another_role_or_path(self):
+        project = self.register("alpine", "auditor")
+        with self.assertRaises(ValueError):
+            self.load(self.root, self.binding)
+        file = project / "deployment/workspace-prompts/review-workflows.json"
+        data = json.loads(file.read_bytes())
+        for change in (dict(workflows={"first": ["review_routes"]}),
+                       dict(paragraphs={"review_routes": "override"}),
+                       dict(dsh={"another": ["workspace-prompts/extra.txt"]}),
+                       dict(dsh={"auditor": ["../private.txt"]})):
+            file.write_text(json.dumps(dict(data, **change)))
+            with self.assertRaisesRegex(ValueError, "differs from binding"):
+                self.load(project, self.binding)
+            self.site["projects"]["alpine"]["sha256"]["workspace-prompts/" + file.name] = hashlib.sha256(file.read_bytes()).hexdigest()
+            self.binding.write_text(json.dumps(self.site))
+            with self.assertRaises(ValueError):
+                self.load(project, self.binding)

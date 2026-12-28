@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import register, {check} from "./multica-cleanup.ts";
+import register, {check, parseRoots} from "./multica-cleanup.ts";
 
 const cwd = "C:\\Users\\worker\\multica_workspaces\\project\\run\\worktree";
 const bash = command => ({ toolName: "bash", input: {command} });
@@ -19,10 +19,15 @@ test("recursive operations in common worker tools", () => {
   assert.equal(check({toolName:"powershell",input:{command:"Remove-Item tmp -Recurse"}},cwd).block,true);
   assert.equal(check({toolName:"cmd",input:{command:"rd /s tmp"}},cwd).block,true);
 });
+test("host policy rejects malformed roots", () => {
+  for (const roots of [[], ["."], ["D:"], ["x:/../tmp"], ["relative"]])
+    assert.throws(() => parseRoots(JSON.stringify({schema:1, roots})));
+});
 test("legacy cwd and explicit protected target", () => {
-  assert.equal(check(bash("run"),"d:/FANREN-workspace/old").block,true);
-  assert.equal(check(bash("cd D:/fanren-workspace"),cwd).block,true);
-  assert.equal(check({toolName:"write",input:{path:"D:\\fanren-workspace\\a"}},cwd).block,true);
+  const roots = parseRoots(JSON.stringify({schema:1,roots:["D:\\demo-workspace"]}));
+  assert.equal(check(bash("run"),"d:/DEMO-workspace/old",roots).block,true);
+  assert.equal(check(bash("cd D:/demo-workspace"),cwd,roots).block,true);
+  assert.equal(check({toolName:"write",input:{path:"D:\\demo-workspace\\a"}},cwd,roots).block,true);
   assert.equal(check(bash("run"),"X:/demo/item",["x:/demo"]).block,true);
 });
 test("regular tools and guarded release remain available", () => {
@@ -41,9 +46,9 @@ test("install tool_call hook, no child process", () => {
     delete process.env.MULTICA_TASK_ID;
     delete process.env.MULTICA_WORKSPACE_ID;
     delete process.env.MULTICA_TASK_ENV_FILE;
-    assert.equal(hooks.tool_call(bash("pwd"),{cwd:"D:/fanren-workspace"}).block,true);
+    assert.equal(hooks.tool_call(bash("pwd"),{cwd:"D:/demo-workspace"}).block,true);
     process.env.MULTICA_TASK_ID="isolated-test";
     assert.equal(hooks.tool_call(bash(incident)).block,true);
-    assert.equal(hooks.tool_call(bash("git status")),undefined);
+    assert.equal(hooks.tool_call(bash("git status")).block,true);
   }
 });

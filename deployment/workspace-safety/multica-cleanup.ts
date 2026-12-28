@@ -2,7 +2,18 @@
 // daemon's isolated worktree. Command inspection cannot sandbox arbitrary code.
 import { win32 } from "node:path";
 
-const protectedRoots = ["D:\\fanren-workspace"];
+import {readFileSync} from "node:fs";
+
+export function parseRoots(raw: string): string[] {
+  const config = JSON.parse(raw);
+  if (config.schema !== 1 || !Array.isArray(config.roots) || !config.roots.length ||
+      config.roots.some((dir: unknown) => typeof dir !== "string" ||
+        !/^[a-z]:\\[^:*?"<>|]+$/i.test(dir) || win32.normalize(dir) !== dir || dir.endsWith("\\"))) {
+    throw new Error("missing protected roots");
+  }
+  return config.roots;
+}
+
 const shells = new Set(["bash", "eval", "python", "shell", "powershell", "pwsh", "cmd", "exec"]);
 const message = "Multica cleanup blocked. Keep evidence. Release only the current Run's empty scratch directory with scratch.py and its receipt.";
 
@@ -12,7 +23,7 @@ function under(cwd: string, root: string) {
   return name === base || name.startsWith(base + "\\");
 }
 
-function managed(cwd: string) {
+function managed(cwd: string, protectedRoots: string[]) {
   return process.platform === "win32" && (
     !!(process.env.MULTICA_TASK_ID || process.env.MULTICA_WORKSPACE_ID || process.env.MULTICA_TASK_ENV_FILE)
     || /[\\/]multica_workspaces(?:[\\/]|$)/i.test(cwd)
@@ -30,7 +41,7 @@ function recursive(text: string) {
     || /\bfind\b[^;\n]*\s-delete\b|\bgit\s+clean\b|\brobocopy\b[^;\n]*\/(?:mir|purge)\b/i.test(cmd);
 }
 
-export function check(event: any, cwd: string, roots: string[] = protectedRoots) {
+export function check(event: any, cwd: string, roots: string[] = []) {
   const tool = event.toolName;
   const shell = shells.has(tool);
   if (!shell && !["write", "edit", "ast_edit", "delete", "remove"].includes(tool)) return;
@@ -51,13 +62,21 @@ export function check(event: any, cwd: string, roots: string[] = protectedRoots)
 }
 
 export default function register(pi: any) {
+  let roots: string[] | undefined;
+  try {
+    roots = parseRoots(readFileSync(new URL("./protected-roots.json", import.meta.url), "utf8"));
+  } catch {
+    // Keep the hook active even on a missing or damaged site binding.
+  }
   pi.on("tool_call", (event: any, ctx: any) => {
     try {
       const dirs = [process.cwd()];
       if (typeof ctx?.cwd === "string") dirs.push(ctx.cwd);
-      if (dirs.some(managed)) {
+      if (process.platform !== "win32") return;
+      if (!roots) return {block:true, reason:"Missing host protection policy"};
+      if (dirs.some(dir => managed(dir, roots!))) {
         for (const dir of dirs) {
-          const denied = check(event,dir);
+          const denied = check(event,dir,roots);
           if (denied) return denied;
         }
       }

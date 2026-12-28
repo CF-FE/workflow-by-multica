@@ -14,13 +14,8 @@ from uuid import UUID
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "workflow-by-multica"
-# Exact rendered pages at the handover, keyed by their existing Multica IDs.
-LEGACY = json.loads(Path(__file__).with_name("legacy_contract_pages.json").read_text())
-WS = "e25be43b-82b6-419d-9085-bb5c5700b1af"
-COMMON = "10a5c090-f38a-4085-bad1-44c40115ba56"
 NAV = "## 交付契约速查"
 SOURCES = {"docs/v3/contracts/delivery.md": "通用交付契约"}
-IDS = {"docs/v3/contracts/delivery.md": "a3212dd9-112d-47fd-a81c-34d459101c42"}
 COMMIT = re.compile("[0-9a-f]{40}")
 
 
@@ -45,14 +40,48 @@ def published(repo, name):
     return head
 
 
-def cli(*args, body=None):
+def cli(workspace, *args, body=None):
     return json.loads(
         subprocess.check_output(
-            ["multica", "--workspace-id", WS, *args, "--output", "json"],
+            ["multica", "--workspace-id", workspace, *args, "--output", "json"],
             input=None if body is None else body.encode(),
             timeout=35,
         )
     )
+
+
+def unique_fields(pairs):
+    obj = dict(pairs)
+    require(len(obj) == len(pairs), "契约清单字段重复")
+    return obj
+
+
+@dataclass(frozen=True, eq=False)
+class Site:
+    workspace: str
+    folder: str
+    pages: dict
+    previous: dict
+    projects: dict
+
+    @classmethod
+    def parse(cls, raw):
+        data = json.loads(raw, object_pairs_hook=unique_fields)
+        require(isinstance(data, dict) and type(data.get("schema")) is int
+                and data.pop("schema") == 1, "工作区绑定版本无效")
+        try:
+            site = cls(**data)
+        except TypeError as exc:
+            raise ValueError("工作区绑定结构无效") from exc
+        require(all(isinstance(x, dict) for x in (site.pages, site.previous, site.projects))
+                and set(site.pages) == set(SOURCES), "通用契约清单不符")
+        ids = [site.workspace, site.folder, *site.pages.values()]
+        require(all(isinstance(x, str) and str(UUID(x)) == x and UUID(x).int for x in ids)
+                and len(ids) == len(set(ids)), "工作区、目录或页面 ID 无效")
+        require(set(site.previous) <= set(site.pages.values())
+                and all(isinstance(h, str) and re.fullmatch("[a-f0-9]{64}", h)
+                        for h in [*site.previous.values(), *site.projects.values()]), "绑定摘要无效")
+        return site
 
 
 @dataclass(frozen=True)
@@ -77,26 +106,21 @@ class Project:
     contracts: tuple[Contract, ...]
 
     @classmethod
-    def parse(cls, raw):
-        def unique_fields(pairs):
-            obj = dict(pairs)
-            require(len(obj) == len(pairs), "契约清单字段重复")
-            return obj
-
+    def parse(cls, raw, site):
         try:
             data = json.loads(raw, object_pairs_hook=unique_fields)
             contracts = tuple(Contract(**item) for item in data.pop("contracts"))
             project = cls(**data, contracts=contracts)
         except (TypeError, KeyError, AttributeError) as exc:
             raise ValueError("契约清单结构不符") from exc
-        require(project.workspace_id == WS, "项目工作区不符")
+        require(project.workspace_id == site.workspace, "项目工作区不符")
         require(isinstance(project.repository, str)
                 and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", project.repository)
                 and project.repository.lower() != REPOSITORY, "无效的项目仓库")
         require(contracts and isinstance(project.anchor, str) and project.anchor.startswith("## ")
                 and project.anchor != NAV, "项目契约或导航锚点为空或无效")
         ids = [project.project_id, project.folder_id, project.contracts_folder_id, project.home_id,
-               COMMON, *IDS.values()]
+               site.folder, site.workspace, *site.pages.values()]
         for item in contracts:
             require(isinstance(item.path, str) and re.fullmatch(r"docs/contracts/[\w.-]+[.]md", item.path),
                     "项目契约路径无效")
@@ -121,17 +145,19 @@ class Source:
     path: str
     head: str
     project: Project | None = None
+    site: Site | None = None
 
     @property
     def contract(self):
         if self.project is None:
-            return Contract(self.path, SOURCES[self.path], IDS[self.path], LEGACY.get(IDS[self.path], ""))
+            uid = self.site.pages[self.path] if self.site else ""
+            return Contract(self.path, SOURCES[self.path], uid, self.site.previous.get(uid, "") if self.site else "")
         item, = [c for c in self.project.contracts if c.path == self.path]
         return item
 
     @property
     def folder(self):
-        return self.project.contracts_folder_id if self.project else COMMON
+        return self.project.contracts_folder_id if self.project else self.site.folder
 
     @property
     def destination(self):
@@ -158,8 +184,11 @@ class Source:
         return f"https://github.com/CF-FE/{self.name}/blob/{rev}/{path}"
 
     def render(self, rev):
-        require(COMMIT.fullmatch(rev), "无效的提交")
-        raw = git(self.repo, "show", rev + ":" + self.path)
+        if rev is None:
+            raw = (self.repo / self.path).read_bytes()
+        else:
+            require(COMMIT.fullmatch(rev), "无效的提交")
+            raw = git(self.repo, "show", rev + ":" + self.path)
         text = raw.decode().strip()
         title, rest = text.split("\n", 1)
         require(
@@ -179,10 +208,16 @@ class Source:
             )
             path = posixpath.normpath(posixpath.join(posixpath.dirname(self.path), u.path))
             require(not path.startswith("../") and path != "..", "引用越界")
+            if rev is None:
+                local = self.repo / path
+                require(local.resolve() == local and local.is_file(), "本地缺引用 " + path)
+                return match[0]
             require(git(self.repo, "cat-file", "-t", rev + ":" + path).strip() == b"blob", "定版缺引用 " + path)
             return "](" + self.url(rev, path) + ("#" + u.fragment if u.fragment else "") + ")"
 
         content = re.sub(r"\]\(([^)]+)\)", link, rest.strip())
+        if rev is None:
+            return text
         return (
             f"[仓库定版]({self.url(rev,self.path)}) · `{rev}`\n\n"
             f"源文件 SHA-256 `{sha256(raw).hexdigest()}`\n\n"
@@ -191,9 +226,9 @@ class Source:
         )
 
 
-def check_page(page, title, folder, uid):
+def check_page(workspace, page, title, folder, uid):
     require(
-        page["workspace_id"] == WS
+        page["workspace_id"] == workspace
         and page["visibility"] == "workspace"
         and page["folder_id"] == folder
         and page["id"] == uid
@@ -204,16 +239,18 @@ def check_page(page, title, folder, uid):
     return page
 
 
-def listing(project):
-    tree = cli("doc", "list", "--scope", "workspace")
-    expected = [(project.title, None, project.folder_id), ("交付契约", None, COMMON),
-                ("交付契约", project.folder_id, project.contracts_folder_id)]
+def listing(project, site):
+    tree = cli(site.workspace, "doc", "list", "--scope", "workspace")
+    expected = [("交付契约", None, site.folder)]
+    if project:
+        expected += [(project.title, None, project.folder_id),
+                     ("交付契约", project.folder_id, project.contracts_folder_id)]
     for title, parent, uid in expected:
         folders = [i for i in tree["folders"] if i["title"] == title and i["parent_id"] == parent]
         require(
             len(folders) == 1
             and folders[0]["id"] == uid
-            and folders[0]["workspace_id"] == WS
+            and folders[0]["workspace_id"] == site.workspace
             and folders[0]["visibility"] == "workspace",
             "目录不唯一或不可见 " + uid,
         )
@@ -229,7 +266,7 @@ def existing(src, docs):
     require(len(hits) == 1, "查不到原页或有重名 " + src.title)
     uid = uid or hits[0]["id"]
     require(str(UUID(uid)) == uid and hits[0]["id"] == uid, "原页 ID 不一致")
-    return check_page(cli("doc", "get", uid), src.title, src.folder, uid)
+    return check_page(src.site.workspace, cli(src.site.workspace, "doc", "get", uid), src.title, src.folder, uid)
 
 
 def inspect_page(src, docs):
@@ -253,7 +290,7 @@ def inspect_page(src, docs):
 
 def publish(project, src, prev, body):
     # One writer. Never resend a create/update after a missing response.
-    require(existing(src, listing(project)) == prev, "写前页面变化 " + src.title)
+    require(existing(src, listing(project, src.site)) == prev, "写前页面变化 " + src.title)
     if prev:
         cmd = ["update", prev["id"], "--base-revision", str(prev["revision"])]
     else:
@@ -261,19 +298,19 @@ def publish(project, src, prev, body):
         if src.folder:
             cmd.extend(["--folder", src.folder])
     try:
-        cli("doc", *cmd, "--content-stdin", "--message", "同步仓库定版 " + src.title, body=body)
+        cli(src.site.workspace, "doc", *cmd, "--content-stdin", "--message", "同步仓库定版 " + src.title, body=body)
     except (subprocess.SubprocessError, json.JSONDecodeError):
-        current = existing(src, listing(project))
+        current = existing(src, listing(project, src.site))
         if not current or current["content"] != body:
             raise
         return current
-    current = existing(src, listing(project))
+    current = existing(src, listing(project, src.site))
     require(current and current["content"] == body, "发布读回不符 " + src.title)
     return current
 
 
 def home(project):
-    return check_page(cli("doc", "get", project.home_id), project.home_title, project.folder_id, project.home_id)
+    return check_page(project.workspace_id, cli(project.workspace_id, "doc", "get", project.home_id), project.home_title, project.folder_id, project.home_id)
 
 
 def navigation(project, pages):
@@ -312,7 +349,7 @@ def choose(project, plan, nav_needed):
         print(f"\n[{len(items)}] {project.home_title} · 补入已发布页与本次新建页的导航，保留其他内容")
     if not items:
         return set()
-    choice = input(f"发布到 {project.title} 所在工作区的共享知识库。输入要发布的序号（逗号分隔），全部输入 all，回车取消：").strip()
+    choice = input("发布到所选工作区的共享知识库。输入要发布的序号（逗号分隔），全部输入 all，回车取消：").strip()
     if not choice:
         return set()
     if choice == "all":
@@ -323,32 +360,28 @@ def choose(project, plan, nav_needed):
 
 
 def sync(project, sources, apply=False, *, manual=False):
-    require(
-        set(IDS) == set(SOURCES)
-        and [(s.name, s.path, s.project) for s in sources] == (
-            [(REPOSITORY, path, None) for path in SOURCES]
-            + [(project.repository, item.path, project) for item in project.contracts]),
-        "发布清单与页面映射不一致",
-    )
-    remote = cli("project", "get", project.project_id)
-    require(
-        remote["id"] == project.project_id
-        and remote["workspace_id"] == WS
-        and remote["title"] == project.title
-        and remote["visibility"] == "workspace"
-        and not remote.get("archived_at"),
-        "项目或可见范围不符",
-    )
-    docs = listing(project)
+    site = sources[0].site
+    require(site and all(s.site is site for s in sources), "缺少统一工作区绑定")
+    expected = [(REPOSITORY, path, None) for path in SOURCES]
+    if project:
+        require(project.workspace_id == site.workspace, "项目工作区不符")
+        expected.extend((project.repository, item.path, project) for item in project.contracts)
+    require([(s.name, s.path, s.project) for s in sources] == expected, "发布清单与页面映射不一致")
+    if project:
+        remote = cli(site.workspace, "project", "get", project.project_id)
+        require(remote["id"] == project.project_id and remote["workspace_id"] == site.workspace
+                and remote["title"] == project.title and remote["visibility"] == "workspace"
+                and not remote.get("archived_at"), "项目或可见范围不符")
+    docs = listing(project, site)
     plan = {}
     for src in sources:
         item = inspect_page(src, docs)
         if item is not None:
             plan[src] = item
-    front = home(project)["content"]
+    front = home(project)["content"] if project else ""
     pages = {s: p for s, (p, _) in plan.items()}
-    old_nav = previous_navigation(project, front, pages)
-    nav_needed = old_nav != navigation(project, pages) or not all(pages.values())
+    old_nav = previous_navigation(project, front, pages) if project else ""
+    nav_needed = bool(project and (old_nav != navigation(project, pages) or not all(pages.values())))
     if manual:
         selected = choose(project, plan, nav_needed)
         if not selected:
@@ -361,14 +394,16 @@ def sync(project, sources, apply=False, *, manual=False):
         # Never replace the reviewed preview with a newer commit after selection.
         for repo, name, head in {(s.repo, s.name, s.head) for s in sources}:
             require(published(repo, name) == head, "远端提交已变，请重新预演")
-        require(home(project)["content"] == front, "首页已变，请重新预演")
-        docs = listing(project)
+        require(not project or home(project)["content"] == front, "首页已变，请重新预演")
+        docs = listing(project, site)
         for src in sources:
             if src in selected:
                 require(existing(src, docs) == pages[src], "知识页已变，请重新预演 " + src.title)
         apply = True
     else:
-        selected = {*plan, project.home_id}
+        selected = set(plan)
+        if project:
+            selected.add(project.home_id)
     changes = 0
     for src, (prev, body) in plan.items():
         if src not in selected:
@@ -386,12 +421,12 @@ def sync(project, sources, apply=False, *, manual=False):
             page.get("revision", "-"),
             sha256(body.encode()).hexdigest()[:12],
         )
-    if project.home_id in selected and (old_nav != navigation(project, pages) or (not apply and nav_needed)):
+    if project and project.home_id in selected and (old_nav != navigation(project, pages) or (not apply and nav_needed)):
         changes += 1
         print("首页补导航")
         if apply:
             block = navigation(project, pages)
-            require(home(project)["content"] == front, "首页在发布期间变化")
+            require(not project or home(project)["content"] == front, "首页在发布期间变化")
             # Include the predecessor for the first insertion. The anchor alone survives an edit.
             old = old_nav
             if old_nav == project.anchor:
@@ -401,28 +436,32 @@ def sync(project, sources, apply=False, *, manual=False):
                 old = front[front.rindex(prefix[-1], 0, pos):pos + len(project.anchor)]
             updated = front.replace(old_nav, block)
             try:
-                cli("doc", "edit", project.home_id, "--old", old, "--new", old.replace(old_nav, block),
+                cli(site.workspace, "doc", "edit", project.home_id, "--old", old, "--new", old.replace(old_nav, block),
                     "--message", "同步交付契约速查导航")
             except (subprocess.SubprocessError, json.JSONDecodeError):
                 if home(project)["content"] != updated:
                     raise
             require(home(project)["content"] == updated, "首页合并后需对账")
     if manual:
-        docs = listing(project)
+        docs = listing(project, site)
         for src in sources:
             if src in selected:
                 require(existing(src, docs)["content"] == plan[src][1], "读回不一致 " + src.title)
-        if project.home_id in selected:
+        if project and project.home_id in selected:
             require(navigation(project, pages) in home(project)["content"], "首页导航需复查")
         else:
-            require(home(project)["content"] == front, "首页发生并发修改，请核对导航")
+            require(not project or home(project)["content"] == front, "首页发生并发修改，请核对导航")
         print("已核对所选页面，未选项保留原状。")
     elif apply:
         require(sync(project, sources) == 0, "发布后不一致")
     return changes
 
 
-def load_sources(directory):
+def load_sources(directory, site):
+    if directory is None:
+        head = published(ROOT, REPOSITORY)
+        return None, [Source(ROOT, REPOSITORY, path, head, site=site) for path in SOURCES]
+
     # Resolve the manifest from the same published tree as its contracts. Never
     # let a local edit redirect page IDs or approve a replacement baseline.
     repo = directory.resolve(strict=True)
@@ -430,23 +469,38 @@ def load_sources(directory):
             "请指定项目仓库根目录")
     head = git(repo, "rev-parse", "refs/remotes/origin/main").decode().strip()
     require(COMMIT.fullmatch(head), "缺项目仓库 origin/main")
-    project = Project.parse(git(repo, "show", head + ":contract-sync.json"))
+    raw = git(repo, "show", head + ":contract-sync.json")
+    project = Project.parse(raw, site)
+    require(site.projects.get(project.repository) == sha256(raw).hexdigest(), "未登记项目或项目清单摘要不符")
     require(published(repo, project.repository) == head, "项目仓库定版已变化")
     common_head = published(ROOT, REPOSITORY)
-    sources = [Source(ROOT, REPOSITORY, path, common_head) for path in SOURCES]
-    sources.extend(Source(repo, project.repository, c.path, head, project) for c in project.contracts)
+    sources = [Source(ROOT, REPOSITORY, path, common_head, site=site) for path in SOURCES]
+    sources.extend(Source(repo, project.repository, c.path, head, project, site) for c in project.contracts)
     return project, sources
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--project-dir", required=True, type=Path, help="提供 contract-sync.json 的项目仓库根目录")
+    parser.add_argument("--site", type=Path, help="平台维护的工作区绑定")
+    parser.add_argument("--project-dir", type=Path, help="提供 contract-sync.json 的项目仓库根目录")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--manual", action="store_true", help="查看逐页差异，选择要发布的条目，回车取消")
     group.add_argument("--apply", action="store_true", help="明确授权整批发布时直接写入全部差异")
     group.add_argument("--check", action="store_true", help="只读检查，不一致时返回非零")
     args = parser.parse_args()
-    project, sources = load_sources(args.project_dir)
+    if not args.site:
+        if args.project_dir or args.apply or args.manual:
+            parser.error("项目检查及线上写入需要 --site")
+        for path in SOURCES:
+            src = Source(ROOT, REPOSITORY, path, "")
+            src.render(None)
+            print("本地检查通过", path)
+        return 0
+    if args.project_dir:
+        require(not args.site.resolve(strict=True).is_relative_to(args.project_dir.resolve(strict=True)),
+                "不能使用项目仓内的工作区绑定")
+    site = Site.parse(args.site.read_bytes())
+    project, sources = load_sources(args.project_dir, site)
     count = sync(project, sources, args.apply, manual=args.manual)
     print("本次变更" if args.apply or args.manual else "待同步", count)
     return int(args.check and count > 0)

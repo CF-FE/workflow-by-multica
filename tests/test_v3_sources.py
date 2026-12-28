@@ -34,6 +34,14 @@ class Sources(unittest.TestCase):
                 with self.subTest(source=path.relative_to(ROOT)):
                     self.assertNotRegex(path.read_text(), r"(?i)github[.]com[:/]CF-FE/multica-4-dot(?:[./#?]|$)")
 
+    def test_contract_check_is_local_without_site(self):
+        with patch.object(sync, "cli", side_effect=AssertionError), patch.object(sync, "git", side_effect=AssertionError):
+            with patch.object(sys, "argv", ["sync_contracts.py", "--check"]):
+                self.assertEqual(sync.main(), 0)
+            for args in (["--manual"], ["--apply"], ["--project-dir", ".", "--check"]):
+                with patch.object(sys, "argv", ["sync_contracts.py", *args]), patch.object(sys, "stderr"), self.assertRaises(SystemExit):
+                    sync.main()
+
     def test_role_sources(self):
         base = ROOT / "roles/herdr-4-codexcloud/docs/worker-library/roles"
         index = json.loads((base / "index.json").read_bytes())
@@ -41,8 +49,7 @@ class Sources(unittest.TestCase):
             self.assertTrue((base / entry["resource"]).is_file(), entry["resource"])
 
     def test_all_contracts_render_from_one_commit(self):
-        self.assertEqual(set(sync.SOURCES), set(sync.IDS))
-        self.assertEqual(set(sync.IDS.values()), set(sync.LEGACY))
+        self.assertFalse((ROOT / "scripts/legacy_contract_pages.json").exists())
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
             for folder in ("docs/v3",):

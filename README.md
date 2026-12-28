@@ -2,7 +2,7 @@
 
 本仓维护通用 V3 协作规则、角色库、通用交付契约和项目接入工具。各项目仓维护本项目契约、专岗 Skill、业务工具、素材和成果。项目进度、验收、停令和在途版本以所属 Multica 原卡为准。
 
-[迁移清单与交叉评审](docs/v3/migration.md) · [4+1 架构图](docs/v3/views/README.md) · [五图合册](docs/v3/views/multica-v3.pdf)
+[整改清单与验收标准](docs/v3/remediation.md) · [迁移清单与交叉评审](docs/v3/migration.md) · [4+1 架构图](docs/v3/views/README.md) · [五图合册](docs/v3/views/multica-v3.pdf)
 
 ## 开展一次交付
 

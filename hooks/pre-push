@@ -15,15 +15,15 @@ do
     if ! changes=$(git diff --no-ext-diff --no-textconv --no-renames --name-status \
                          "$base" "$local_oid" -- docs/v3/contracts/ docs/contracts/ contract-sync.json 2>/dev/null)
     then
-        printf >&2 '[交付契约] %s 缺少可比较的提交。推送后请在协作仓运行 python3 -B scripts/sync_contracts.py --project-dir "$PROJECT_DIR" --check。\n' "$remote_ref"
+        printf >&2 '[交付契约] %s 缺少可比较的提交。推送后请在协作仓运行 python3 -B scripts/sync_contracts.py --site "$SITE" --check（项目仓追加 --project-dir "$PROJECT_DIR"）。\n' "$remote_ref"
         continue
     fi
     [ -n "$changes" ] || continue
     printf >&2 '[交付契约] %s 有变化（A 新增、M 修改、D 删除）\n%s\n' "$remote_ref" "$changes"
     if [ "$remote_ref" = refs/heads/main ] && [ "$1" = origin ]; then
-        printf >&2 '推送成功后在协作仓运行 python3 -B scripts/sync_contracts.py --project-dir "$PROJECT_DIR" --manual。\n'
+        printf >&2 '推送成功后在协作仓运行 python3 -B scripts/sync_contracts.py --site "$SITE" --manual（项目仓追加 --project-dir "$PROJECT_DIR"）。\n'
     else
-        printf >&2 '合入 origin/main 后在协作仓运行 python3 -B scripts/sync_contracts.py --project-dir "$PROJECT_DIR" --manual。\n'
+        printf >&2 '合入 origin/main 后在协作仓运行 python3 -B scripts/sync_contracts.py --site "$SITE" --manual（项目仓追加 --project-dir "$PROJECT_DIR"）。\n'
     fi
     printf >&2 '新增类型先登记，删除或改名须核原页。此检查不发布、不阻止推送。\n'
 done

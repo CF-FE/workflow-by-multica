@@ -62,9 +62,9 @@
 
 ### 部署与回退
 
-1. 维护端核 [binding](../../deployment/workspace-safety/attachment-binding.json) 的工作区、审核 daemon、runtime、Agent、维护成员和工作根。核原安装目录实际权限，程序继承宿主原集成目录的只读执行权限，不给工作岗写权。专用 Python 的 [tempfile 适配](../../deployment/dsh-ops/python/README.md)保持启用。禁止将私有输入、凭据或未脱敏记录打包。
-2. 在仓库根执行 `python3 -IB deployment/workspace-safety/attachment_release.py <新包文件>`，独立记录输出摘要。仅通过获准维护通道送包。Win 用受信版本的构建脚本执行 `python -IB attachment_release.py <包文件> --stage <独立核实的摘要>`，逐文件校验。脚本只在当前用户集成根新建内容寻址目录，已有不同文件即停。受限账号专用解释器在安装目录执行 `-IB -m unittest discover`。换目录后核原岗位指令及 Skill。禁止从待验包执行安装器。
-3. [并发验收](../../deployment/workspace-safety/attachment_pair.py)仅用于[绑定的两个合成测试](../../deployment/workspace-safety/attachment-test-pair.json)，不供业务调用。复验先批准新范围、更新两卡标识、附件 ID 与摘要。发 A 后核 ready 再发 B。在第一轮持有两件非空文件时，第二轮检查实际大小及 Win32 拒读码。仅目录不同、文件已消失、单测、跨岗代读或 Run 完成均不能证明通过。两端核实 daemon 新会话及终态 work_dir。原 CLI 的 attachment download 默认输出 JSON，不能再加 --output。
+1. SITE_DIR 指向平台受管的 deployment/workspace-safety，PROJECT 指向已核准的项目仓。未指定专项证据目录只发行通用能力；无绑定的空包不得部署。维护端核 [binding](https://github.com/CF-FE/multica-platform/blob/main/deployment/workspace-safety/attachment-binding.json) 的工作区、审核 daemon、runtime、Agent、维护成员和工作根。核原安装目录实际权限，程序继承宿主原集成目录的只读执行权限，不给工作岗写权。专用 Python 的 [tempfile 适配](../../deployment/dsh-ops/python/README.md)保持启用。禁止将私有输入、凭据或未脱敏记录打包。
+2. 在仓库根执行 `python3 -IB deployment/workspace-safety/attachment_release.py <新包文件> --site "$SITE_DIR" --evidence-dir "$PROJECT/deployment/workspace-safety"`，独立记录输出摘要。仅通过获准维护通道送包。Win 用受信版本的构建脚本执行 `python -IB attachment_release.py <包文件> --stage <独立核实的摘要>`，逐文件校验。脚本只在当前用户集成根新建内容寻址目录，已有不同文件即停。受限账号专用解释器在安装目录执行 `-IB -m unittest discover`。换目录后核原岗位指令及 Skill。禁止从待验包执行安装器。
+3. [并发验收](../../deployment/workspace-safety/attachment_pair.py)仅用于[绑定的两个合成测试](https://github.com/CF-FE/multica-platform/blob/main/deployment/workspace-safety/attachment-test-pair.json)，不供业务调用。复验先批准新范围、更新两卡标识、附件 ID 与摘要。发 A 后核 ready 再发 B。在第一轮持有两件非空文件时，第二轮检查实际大小及 Win32 拒读码。仅目录不同、文件已消失、单测、跨岗代读或 Run 完成均不能证明通过。两端核实 daemon 新会话及终态 work_dir。原 CLI 的 attachment download 默认输出 JSON，不能再加 --output。
 4. 回退时停止引用该版本，核在途及残留，保留原回执。按原 ID 和最新修订回退指令与 Skill 的本次段落；无同范围合格旧版本则停该路径。原启动器、daemon、共享环境、目录 ACL、工具权限与业务状态不需切换。
 
 ### 现场记录
@@ -86,7 +86,7 @@
 
 ### 新增固定发布源核证
 
-2026-12-21，Win 受管验收包 `815f0e82bd90d32d570a5d62465184e69edbb32f82094763c3fd9582ac841900`。14 文件逐件核符，23 项隔离测试通过。新增[只读程序](../../deployment/workspace-safety/public_evidence.py)仅支持受审角色、原卡和固定发布源两份材料，拒绝重定向、错源、超长和无对应委派。正文筛选用[原卡提供的同摘要快照](http://10.207.56.3:3000/cloud-work/issues/CLOU-177#comment-01a297c3-f52b-7448-85de-406564081d06)离线验证。维护侧直连超时，未证明质量岗现场取源；连接条件不变时不派。回退时停用新模式，原附件与评论功能可退回前一版受管入口。
+2026-12-21，Win 受管验收包 `815f0e82bd90d32d570a5d62465184e69edbb32f82094763c3fd9582ac841900`。14 文件逐件核符，23 项隔离测试通过。新增[只读程序](https://github.com/CF-FE/fanren-work/blob/main/deployment/workspace-safety/public_evidence.py)仅支持受审角色、原卡和固定发布源两份材料，拒绝重定向、错源、超长和无对应委派。正文筛选用[原卡提供的同摘要快照](http://10.207.56.3:3000/cloud-work/issues/CLOU-177#comment-01a297c3-f52b-7448-85de-406564081d06)离线验证。维护侧直连超时，未证明质量岗现场取源；连接条件不变时不派。回退时停用新模式，原附件与评论功能可退回前一版受管入口。
 
 ## 临时文件
 
@@ -103,7 +103,7 @@ python -IB scratch.py release <同一 Run UUID> <create 返回的 receipt>
 
 1. 按原项目读回 `multica project resource list <project>`。确认目标 daemon 唯一对应的本地资源，核种子目录所有者、无重定向、无远端和空树。对只需附件的 Worker 可用 `multica project resource update <project> <resource> --local-path <seed> --execution-mode worktree`。需现成源码的任务用对应仓库工作树。不要覆盖其他项目或其他 daemon 的资源。
 2. 在 [workspace-safety](../../deployment/workspace-safety/) 运行 `python -B -m unittest discover` 和 `node --test guard.test.mjs`。使用 Python 3.11+ 和可直接加载 TypeScript 的 Node。在目标主机新建按内容区分的工具目录，核每件摘要。除单测外验证实际用户可创建并按回执回收空目录。受限环境无法建立目录时留原工作树，不提升权限。
-3. Win OMP 使用 [tool_call 扩展](../../deployment/workspace-safety/multica-cleanup.ts)。部署前核受保护目录配置和已有扩展，空闲时安装到原账号的 `.omp/agent/extensions`，保留旧版和权限，新会话复验。用只打印文字的探针验证拦截，不在真实工作区试删。遇异常停用相关派发，先保留独立工作树，再按摘要恢复原扩展。资源需回退时，验证另一个隔离入口后再切换。
+3. Win OMP 使用 [tool_call 扩展](../../deployment/workspace-safety/multica-cleanup.ts)。部署时将平台受管 protected-roots.json 与扩展放在同一受保护目录，缺配置拒绝操作。部署前核受保护目录配置和已有扩展，空闲时安装到原账号的 `.omp/agent/extensions`，保留旧版和权限，新会话复验。用只打印文字的探针验证拦截，不在真实工作区试删。遇异常停用相关派发，先保留独立工作树，再按摘要恢复原扩展。资源需回退时，验证另一个隔离入口后再切换。
 4. 原生工作树隔离默认目录。OMP 仅检查受管工具调用里能识别的命令、目标和已登记的旧根。外部脚本、未挂载的工具、独立进程以及绝对路径访问仍需各自的系统权限控制。该扩展不能提供主机级文件隔离，目录回执也不能对抗同账户的恶意进程。
 
 ## 其他运行时的防护验证（TODO）

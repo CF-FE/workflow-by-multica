@@ -16,8 +16,11 @@ with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1] / "scrip
     import sync_contracts as sync
 
 
+SITE = sync.Site(str(uuid4()), str(uuid4()), {p:str(uuid4()) for p in sync.SOURCES}, {}, {})
+
+
 def manifest():
-    return dict(repository="example", title="Example Project", workspace_id=sync.WS,
+    return dict(repository="example", title="Example Project", workspace_id=SITE.workspace,
                 project_id=str(uuid4()), folder_id=str(uuid4()), contracts_folder_id=str(uuid4()),
                 home_id=str(uuid4()), home_title="Example home", anchor="## Instructions",
                 contracts=[dict(path="docs/contracts/report.md", title="Review", id=str(uuid4()),
@@ -25,35 +28,46 @@ def manifest():
 
 
 class Manifest(unittest.TestCase):
+    def test_site_requires_version_scope_and_exact_pages(self):
+        raw = dict(vars(SITE), schema=1)
+        site = sync.Site.parse(json.dumps(raw))
+        self.assertEqual(site.workspace, SITE.workspace)
+        for change in (dict(schema=2), dict(folder=SITE.workspace), dict(pages={}),
+                       dict(previous={str(uuid4()): "a"*64}), dict(projects={"example": "abc"})):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                sync.Site.parse(json.dumps(dict(raw, **change)))
+
     def test_scope_paths_and_baseline(self):
         for field, value in [("workspace_id", str(uuid4())), ("repository", sync.REPOSITORY),
                              ("repository", "wrong/name"), ("contracts", []), ("anchor", sync.NAV),
-                             ("home_id", sync.COMMON), ("title", "Untrusted\nlink")]:
+                             ("home_id", SITE.folder), ("title", "Untrusted\nlink")]:
             data = manifest()
             data[field] = value
             with self.subTest(field=field), self.assertRaises(ValueError):
-                sync.Project.parse(json.dumps(data))
-        for field, value in [("id", sync.COMMON), ("id", "invalid"), ("title", "[link](here)"),
+                sync.Project.parse(json.dumps(data), SITE)
+        for field, value in [("id", SITE.folder), ("id", "invalid"), ("title", "[link](here)"),
                              ("previous_sha256", "abc"), ("id", ""), ("path", "../contracts/a.md"),
                              ("path", "docs/manuals/old.md"), ("path", "docs/contracts/../../x.md")]:
             data = manifest()
             data["contracts"][0][field] = value
             with self.subTest(field=field), self.assertRaises(ValueError):
-                sync.Project.parse(json.dumps(data))
+                sync.Project.parse(json.dumps(data), SITE)
         data = manifest()
         data["contracts"].append(dict(data["contracts"][0], id=str(uuid4())))
         with self.assertRaises(ValueError):
-            sync.Project.parse(json.dumps(data))
+            sync.Project.parse(json.dumps(data), SITE)
 
     def test_duplicate_json_keys(self):
         raw = json.dumps(manifest())
         with self.assertRaisesRegex(ValueError, "字段重复"):
-            sync.Project.parse('{"title":"other",' + raw[1:])
+            sync.Project.parse('{"title":"other",' + raw[1:], SITE)
 
     def test_published_manifest_and_separate_heads(self):
         repo = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         (repo / "contract-sync.json").write_text("dirty and invalid")
         data = manifest()
+
+        site = replace(SITE, projects={"example": sync.sha256(json.dumps(data).encode()).hexdigest()})
 
         def git(root, *args):
             self.assertEqual(root, repo)
@@ -63,22 +77,27 @@ class Manifest(unittest.TestCase):
                 ("show", "a" * 40 + ":contract-sync.json"): json.dumps(data).encode(),
             }[args]
         with patch.object(sync, "git", git), patch.object(sync, "published", side_effect=["a"*40, "b"*40]):
-            project, sources = sync.load_sources(repo)
+            project, sources = sync.load_sources(repo, site)
+        with patch.object(sync, "git", git), patch.object(sync, "published") as remote:
+            for policy in (SITE, replace(site, projects={"example": "a"*64})):
+                with self.assertRaisesRegex(ValueError, "摘要不符"):
+                    sync.load_sources(repo, policy)
+            remote.assert_not_called()
         self.assertEqual(project.title, data["title"])
         self.assertEqual([(s.repo, s.head) for s in sources], [(sync.ROOT, "b"*40), (repo, "a"*40)])
         with patch.object(sync, "git", git), patch.object(sync, "published", return_value="c"*40):
             with self.assertRaisesRegex(ValueError, "定版已变化"):
-                sync.load_sources(repo)
+                sync.load_sources(repo, site)
 
 
 class Publication(unittest.TestCase):
     def setUp(self):
         self.output = self.enterContext(redirect_stdout(StringIO()))
-        self.project = sync.Project.parse(json.dumps(manifest()))
-        self.sources = [sync.Source(Path("."), sync.REPOSITORY, path, "a"*40) for path in sync.SOURCES]
+        self.project = sync.Project.parse(json.dumps(manifest()), SITE)
+        self.sources = [sync.Source(Path("."), sync.REPOSITORY, path, "a"*40, site=SITE) for path in sync.SOURCES]
         self.project_sources()
         self.folders = [self.row(self.project.folder_id, self.project.title, parent_id=None),
-                        self.row(sync.COMMON, "交付契约", parent_id=None),
+                        self.row(SITE.folder, "交付契约", parent_id=None),
                         self.row(self.project.contracts_folder_id, "交付契约", parent_id=self.project.folder_id)]
         self.docs = {}
         self.changes = []
@@ -95,12 +114,12 @@ class Publication(unittest.TestCase):
 
     def project_sources(self):
         self.sources = [src for src in self.sources if src.project is None]
-        self.sources.extend(sync.Source(Path("example"), self.project.repository, item.path, "a"*40, self.project)
+        self.sources.extend(sync.Source(Path("example"), self.project.repository, item.path, "a"*40, self.project, SITE)
                             for item in self.project.contracts)
 
     @staticmethod
     def row(uid, title, **values):
-        return dict(id=uid, workspace_id=sync.WS, visibility="workspace", revision=1, title=title, **values)
+        return dict(id=uid, workspace_id=SITE.workspace, visibility="workspace", revision=1, title=title, **values)
 
     @staticmethod
     def git(repo, verb, *args):
@@ -114,7 +133,8 @@ class Publication(unittest.TestCase):
             return b"same"
         raise AssertionError(verb)
 
-    def cli(self, kind, verb, *args, body=None):
+    def cli(self, workspace, kind, verb, *args, body=None):
+        self.assertEqual(workspace, SITE.workspace)
         if kind == "project":
             return self.row(self.project.project_id, self.project.title)
         self.assertEqual(kind, "doc")
@@ -146,6 +166,18 @@ class Publication(unittest.TestCase):
         page["revision"] += 1
         if self.lost:
             raise subprocess.TimeoutExpired("doc", 1)
+
+    def test_common_only_has_no_project_or_home(self):
+        self.folders = [x for x in self.folders if x["id"] == SITE.folder]
+        sources = self.sources[:1]
+        with patch.object(sync, "home", side_effect=AssertionError("project home")):
+            self.assertEqual(sync.sync(None, sources), 0)
+            self.assertFalse(self.changes)
+            src, = sources
+            self.docs[src.contract.id]["content"] = src.render("c" * 40)
+            with patch("builtins.input", return_value="all"), patch.object(sync, "published", return_value=src.head):
+                self.assertEqual(sync.sync(None, sources, manual=True), 1)
+            self.assertEqual(self.changes, [("update", src.contract.id)])
 
     def test_preview_apply_and_no_op(self):
         self.assertEqual(sync.sync(self.project, self.sources), 1)
@@ -184,7 +216,7 @@ class Publication(unittest.TestCase):
         uid = self.sources[-1].contract.id
         for change in (
             dict(content="独立编辑"),
-            dict(folder_id=sync.COMMON),
+            dict(folder_id=SITE.folder),
             dict(visibility="private"),
             dict(title="已改名"),
         ):
@@ -322,7 +354,7 @@ class Publication(unittest.TestCase):
         self.assertIn("example-b", self.front["content"])
         for src in self.sources:
             page, = [row for row in self.docs.values() if row["title"] == src.title]
-            self.assertEqual(page["folder_id"], self.project.contracts_folder_id if src.project else sync.COMMON)
+            self.assertEqual(page["folder_id"], self.project.contracts_folder_id if src.project else SITE.folder)
 
     def test_skip_home_and_refuse_edited_navigation(self):
         self.legacy_home()

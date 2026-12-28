@@ -92,7 +92,7 @@ PY
 
 ## 共用运行镜像
 
-`multica-runtime:pg17` 由 [Reader 构建配置](https://github.com/CF-FE/multica-platform/blob/main/deployment/run-reader/compose.yaml) 生成。Reader 使用默认入口，[Guard 与看板](../authorization/docs/operations.md) 分别指定独立入口、账号、挂载和端口。镜像标签共用，Compose 项目名仍为 `multica-run-reader` 和 `multica-guard`。更换标签不会改变运行中的容器。
+`multica-runtime:pg17` 由 [Reader 构建配置](https://github.com/CF-FE/multica-platform/blob/main/deployment/run-reader/compose.yaml) 生成。Reader 使用默认入口，[Guard 与看板](https://github.com/CF-FE/multica-platform/blob/main/authorization/docs/operations.md) 分别指定独立入口、账号、挂载和端口。镜像标签共用，Compose 项目名仍为 `multica-run-reader` 和 `multica-guard`。更换标签不会改变运行中的容器。
 
 仅改名时，先核对三个运行实例的镜像 ID 一致，备份两份 Compose 配置及 Guard 安装脚本。确认新标签未被其他镜像占用，再用 `sudo docker image tag <核准的镜像ID> multica-runtime:pg17` 创建标签。保留旧标签用于回退。配置更新后在各自部署目录核验 `docker compose config -q`，确认目标服务空闲，再逐个切换。
 

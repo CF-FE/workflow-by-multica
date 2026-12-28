@@ -52,9 +52,9 @@
 
 ### 质量团队原位派审
 
-沿用原质量小队、队长和项目审核流程。团队来单由队长接审，局部具名核证沿原线程。先核制改参与、有效委托、工具、隔离、读权与在途，再按[派审规则](../../deployment/workspace-prompts/quality-routing.txt)选一人。Mac 原位核验用[审核岗配置](../../deployment/workspace-prompts/mac-reviewer.json)及[岗位指令](../../deployment/workspace-prompts/mac-reviewer.txt)。其他环境按实际工具和证据选择。只因换机、换岗或换会话不重新认定独立性，不重新授予读取次数。
+沿用原质量小队、队长和项目审核流程。团队来单由队长接审，局部具名核证沿原线程。先核制改参与、有效委托、工具、隔离、读权与在途，再按[派审规则](https://github.com/CF-FE/multica-platform/blob/main/deployment/workspace-prompts/quality-routing.txt)选一人。Mac 原位核验用[审核岗配置](https://github.com/CF-FE/multica-platform/blob/main/deployment/workspace-prompts/mac-reviewer.json)及[岗位指令](https://github.com/CF-FE/multica-platform/blob/main/deployment/workspace-prompts/mac-reviewer.txt)。其他环境按实际工具和证据选择。只因换机、换岗或换会话不重新认定独立性，不重新授予读取次数。
 
-1. 上线核原工作区、现任队长和小队成员。用 `python3 -IB deployment/workspace-prompts/review-prompt-source.py check --project-dir "$PROJECT"` 对照成员简报、Mac 岗的运行时、并发与权限、Skill 挂载、两名 DSH 各自适用的指令和三套工作流。Mac 岗模型和推理档由公子在 Multica 维护，检查只显示当前值，同步指令或权限时保持原选项。Win 专用附件段只随实际绑定岗核验。工作区可调用与项目材料可读取分开验。
+1. 上线核原工作区、现任队长和小队成员。用 `python3 -IB deployment/workspace-prompts/review-prompt-source.py check --binding "$BINDING" --project-dir "$PROJECT"` 对照成员简报、Mac 岗的运行时、并发与权限、Skill 挂载、两名 DSH 各自适用的指令和三套工作流。Mac 岗模型和推理档由公子在 Multica 维护，检查只显示当前值，同步指令或权限时保持原选项。Win 专用附件段只随实际绑定岗核验。工作区可调用与项目材料可读取分开验。
 2. 实办以原卡、真实触发和首次新会话为准。核身份与独立工作根、工具、私有临时区、同版实物、覆盖差额和回程。只看到摘要就只认摘要，复现不授生产权。分别记录原位核源、队长实际选人和整卡验收，局部首单不能证明全部路径。
 3. 若发现异常，停该入口新派，沿原号对账在途及回件。仅在无在途后撤下新增成员、恢复原派审段及有差异的技能文件，保留已审证据与原队长，按原授权给能核同版实物的岗位接余项。
 
@@ -66,9 +66,9 @@
 
 仅交付契约使用[手动发布入口与目录映射](contract-sync.md)。首件原卡继续使用上述固定版本。本仓可选装 [pre-push](../../hooks/pre-push)，比较本次推送的提交范围。仅提醒，不阻断推送，不写知识库，不配置后台同步。在对应仓库装配提醒，远端合并不触发本地钩子。PROJECT 指向单独检出的项目仓根目录。只同步已登记的可共享正文，不按目录批量导入。
 
-1. **预演。** 在本仓库根目录运行 `python3 -B scripts/sync_contracts.py --project-dir "$PROJECT"`，只读核对两仓已推送到 `origin/main` 的定版、来源摘要、工作区、目标目录及差异。发现重名、来源不明或独立编辑先对账。
-2. **发布。** 是否触发及选择哪些页由公子决定。推送成功后运行 `python3 -B scripts/sync_contracts.py --project-dir "$PROJECT" --manual` 查看正文差异，选中才发布，空输入取消。通用和项目正文各归对应类型文件夹。首页导航单独选用，沿用已有页 ID，写入结果未知先读回查重。
-3. **验收。** 运行 `python3 -B scripts/sync_contracts.py --project-dir "$PROJECT" --check`，核已推送的登记页与首页链接。用实际读者身份从首页打开项目页，核能定位通用条款与定版依据。仓库相对链接改为固定提交链接后，分别核源文件摘要与转换后的页文。已选页再次预演应无差异，未选页保留待更新状态。缺页或不一致时沿原卡取定版，由维护者修复差异，不回写仓库或批量换约。
+1. **预演。** 在本仓库根目录运行 `python3 -B scripts/sync_contracts.py --site "$SITE" --project-dir "$PROJECT"`，只读核对两仓已推送到 `origin/main` 的定版、来源摘要、工作区、目标目录及差异。发现重名、来源不明或独立编辑先对账。
+2. **发布。** 是否触发及选择哪些页由公子决定。推送成功后运行 `python3 -B scripts/sync_contracts.py --site "$SITE" --project-dir "$PROJECT" --manual` 查看正文差异，选中才发布，空输入取消。通用和项目正文各归对应类型文件夹。首页导航单独选用，沿用已有页 ID，写入结果未知先读回查重。
+3. **验收。** 运行 `python3 -B scripts/sync_contracts.py --site "$SITE" --project-dir "$PROJECT" --check`，核已推送的登记页与首页链接。用实际读者身份从首页打开项目页，核能定位通用条款与定版依据。仓库相对链接改为固定提交链接后，分别核源文件摘要与转换后的页文。已选页再次预演应无差异，未选页保留待更新状态。缺页或不一致时沿原卡取定版，由维护者修复差异，不回写仓库或批量换约。
 
 ## 2. 首件怎样开工
 
@@ -98,7 +98,7 @@
 
 | 可并行的准备 | 主责、直接输入与允许动作 | 回到哪里、何时可用、缺口谁补 |
 |---|---|---|
-| 定版与输入 | 单集负责人先核材料入口、重点接缝和交回位置。查台本独审、[正式冻结帖](../../authorization/docs/freeze.md#下次核验)、纯口播和已核收的指定音轨。核下方契约引用与摘要 | 在字幕原卡引用可读原件、版本和摘要。制作与独审岗各核同版材料。缺访问由委派方提供获准的定版附件、摘要及规范来源版本。私有材料只留获准位置。缺冻结台本或指定音轨时先不定时码，约定回件后由谁接续 |
+| 定版与输入 | 单集负责人先核材料入口、重点接缝和交回位置。查台本独审、[正式冻结帖](https://github.com/CF-FE/multica-platform/blob/main/authorization/docs/freeze.md#下次核验)、纯口播和已核收的指定音轨。核下方契约引用与摘要 | 在字幕原卡引用可读原件、版本和摘要。制作与独审岗各核同版材料。缺访问由委派方提供获准的定版附件、摘要及规范来源版本。私有材料只留获准位置。缺冻结台本或指定音轨时先不定时码，约定回件后由谁接续 |
 | 定人和回程 | 项目负责人查项目绑定、当前受派人、实际工具与 Skill、Workflow、唤醒目标及 Run。质量队长可同时按实际参与和材料读权核独审人选 | 原卡能定位承办人和接回人，队长落实具名独审人，开审前再核独立性。无人接或跨项目冲突请[现任协调员](../../skills/workspace-coordination/references/coordination.md#谁负责什么)协调到有人接手。审核岗存疑只停该岗审核 |
 
 **委派可直接用下句。** 输入、制作许可、承办人和回程齐备后，由单集负责人替换尖括号，删去已有字段能回答的内容。独审排班可继续并行。项目契约已固定[通用契约 v1](contracts/delivery.md)，无需逐卡再贴。仓库更新不自动换版。
@@ -127,7 +127,7 @@
 
 **换轨续办。** 按[换版顺序](project-collaboration-proposal.md#34-逐级交付)停旧、核在途和恢复。原卡按实际行 ID 操作，示例 `package` 在本集为 `assembly`。新旧摘要与区间可追溯、正文与时轴一致且用途和标准相容，才复用覆盖证据。采样总数相同仍须核句段位置，听感和音质按新轨另验。
 
-**内签回程。** 仅按[凡人有效委托](../../authorization/docs/delegation.md#g8-项目级内部签认)办理 `delivery.signoff`，保持 `in_review` 或 `in_progress`。按[专项顺序](project-collaboration-proposal.md#凡人项目的专项签认顺序)，独审 Run 留同版报告并完成，现任项目负责人另用原生 Run 直接回复原评，只写约定送签正文并完成。普通通知另走同卡其他线程。G8 用专属连接核委托、两次 Run 和实物，缺证退回、重大争议上送、符合才签。按请求号查回执交负责人。退回补证即使同摘要也须新独审、新请求。换版先确认旧号停用，状态不明停签。工具可见或待签为空均不能证明已签。正式整集接受另核 `episode.accept`、实际落账和 `acceptance_execution`。
+**内签回程。** 仅按[凡人有效委托](https://github.com/CF-FE/multica-platform/blob/main/authorization/docs/delegation.md#g8-项目级内部签认)办理 `delivery.signoff`，保持 `in_review` 或 `in_progress`。按[专项顺序](project-collaboration-proposal.md#凡人项目的专项签认顺序)，独审 Run 留同版报告并完成，现任项目负责人另用原生 Run 直接回复原评，只写约定送签正文并完成。普通通知另走同卡其他线程。G8 用专属连接核委托、两次 Run 和实物，缺证退回、重大争议上送、符合才签。按请求号查回执交负责人。退回补证即使同摘要也须新独审、新请求。换版先确认旧号停用，状态不明停签。工具可见或待签为空均不能证明已签。正式整集接受另核 `episode.accept`、实际落账和 `acceptance_execution`。
 
 ## 4. 验收、异常与恢复
 
@@ -299,7 +299,7 @@
 
 **12-01 案例，2026-12-20。** 仅用于检验以上规则。[DSH 回件](http://10.207.56.3:3000/cloud-work/issues/CLOU-180#comment-01a29205-1503-7884-ab8f-717932d7b897)对应的 Run 已完成，但未进入业务命令。人工在宽限期内接回。负责人换用原卡可办理只读预检的 Win 运行时，[核收实际清单](http://10.207.56.3:3000/cloud-work/issues/CLOU-180#comment-01a2920a-92e9-707d-9899-f88d411d9606)。另一次根帖发送失败由[原生终态唤醒接回](http://10.207.56.3:3000/cloud-work/issues/CLOU-180#comment-01a2920e-6973-7d2e-a42f-4d3824e7375a)。本集岗位、授权、原件和限制仅按原卡执行。目录准备、清单生成和收到提醒均不表示采用成功。
 
-**部署及覆盖。** 同日 workspace-coordination 原 ID 升至 104，正文和两份引用文件已逐字读回，16 个启用挂载保留。Win [独立附件目录](../../deployment/dsh-ops/review-workspace.md)已在实际受限沙箱验证，原地实派仍要求兼容的运行时。[原生请求输出](../../authorization/docs/operations.md#原生资格登记)在两处 Windows 入口改为精确 UTF-8 字节。首个[修正原题](http://10.207.56.3:3000/cloud-work/issues/CLOU-180#comment-01a29217-d461-72bd-b3eb-f0753ceac19a)经线上规则核对为唯一匹配，原候选、执行号和期限不变。腾讯新版沿原定时器前七轮读取无异常，未触发新提醒。新目录的真实业务委派和无人接回时的线上提醒效果仍待自然样本。
+**部署及覆盖。** 同日 workspace-coordination 原 ID 升至 104，正文和两份引用文件已逐字读回，16 个启用挂载保留。Win [独立附件目录](../../deployment/dsh-ops/review-workspace.md)已在实际受限沙箱验证，原地实派仍要求兼容的运行时。[原生请求输出](https://github.com/CF-FE/multica-platform/blob/main/authorization/docs/operations.md#原生资格登记)在两处 Windows 入口改为精确 UTF-8 字节。首个[修正原题](http://10.207.56.3:3000/cloud-work/issues/CLOU-180#comment-01a29217-d461-72bd-b3eb-f0753ceac19a)经线上规则核对为唯一匹配，原候选、执行号和期限不变。腾讯新版沿原定时器前七轮读取无异常，未触发新提醒。新目录的真实业务委派和无人接回时的线上提醒效果仍待自然样本。
 
 ## 5. 验证后才考虑的调整
 

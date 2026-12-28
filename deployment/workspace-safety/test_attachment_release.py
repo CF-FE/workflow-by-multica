@@ -1,5 +1,6 @@
 from hashlib import sha256
 import io
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -36,7 +37,10 @@ class Release(TestCase):
             root=Path(directory).resolve()
             data=release.build()
             pin=sha256(data).hexdigest()
-            self.assertEqual(pin,"815f0e82bd90d32d570a5d62465184e69edbb32f82094763c3fd9582ac841900")
+            self.assertEqual(data,release.build())
+            self.assertNotIn(b"public_evidence.py", data)
+            with self.assertRaises(ValueError):
+                release.build(evidence=root)
             with self.assertRaises(ValueError):
                 release.stage(data,b"bad",root)
             dst=release.stage(data,pin,root)
@@ -44,6 +48,28 @@ class Release(TestCase):
             (dst/"binding.json").write_text("changed")
             with self.assertRaises(ValueError):
                 release.stage(data,pin,root)
+
+    def test_project_adapter_requires_separate_binding_and_exact_bytes(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            site = root / "site"
+            source = root / "project"
+            site.mkdir()
+            source.mkdir()
+            for name in release.CONFIG:
+                (site / ("attachment-" + name)).write_text('{"project":"test"}')
+            pins = {}
+            for name in release.EXTRA:
+                (source / name).write_text("# fixture")
+                pins[name] = sha256(b"# fixture").hexdigest()
+            policy = dict(schema=1, project="test", profile="fixture", items=2, files=pins)
+            (site / "evidence.json").write_text(json.dumps(policy))
+            self.assertIn("evidence.json", json.loads(release.build(site, source)))
+            with self.assertRaises(ValueError):
+                release.build(site, root)
+            (source / release.EXTRA[0]).write_text("# changed")
+            with self.assertRaises(ValueError):
+                release.build(site, source)
 
     def test_native_download_and_wrong_digest(self):
         with TemporaryDirectory() as directory:

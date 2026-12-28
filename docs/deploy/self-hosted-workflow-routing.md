@@ -47,17 +47,26 @@
 
 ```bash
 set -euo pipefail
-PROJECT=../fanren-work
-WS=e25be43b-82b6-419d-9085-bb5c5700b1af
+# 两项均由工作区维护者按已核定的独立签出指定
+: "${BINDING:?请设置受信工作区配置文件路径}"
+: "${PROJECT:?请设置已登记项目仓根目录}"
+WS=$(jq -er '.workspace' "$BINDING")
+review=(python3 -IB deployment/workspace-prompts/review-prompt-source.py)
+"${review[@]}" lint
+"${review[@]}" lint --binding "$BINDING" --project-dir "$PROJECT"
 mc=(multica --workspace-id "$WS")
 multica version
-python3 -IB deployment/workspace-prompts/review-prompt-source.py check --project-dir "$PROJECT"
+"${review[@]}" check --binding "$BINDING" --project-dir "$PROJECT"
 "${mc[@]}" workflow list --output json | jq -c '
   .[] as $f | $f.steps[] | select(.handler.type=="squad" or .handler.type=="agent")
   | [$f.id,$f.project_ids,.status_key,.handler,.route_by_instructions,.next_status_key,.back_status_key]'
 ```
 
-检查器核两名审核岗的原指令、模型与描述，核三套复审说明、质量团队、路由开关、固定字段和引用目标。核对清单是否出现新的处理步骤或项目绑定。处理人切换为非 Agent、非 Squad 会丢失说明路由，显式传入 next 或 back 也会关闭它。编辑时先查生效的 workflow ID 及所有共用项目，再核负责人、待唤醒项和完整 Run 历史。不要用复制工作流当预览，`--copy-for-project` 会立即改变项目绑定。
+无配置的 `lint` 离线检查通用模板，不读取工作区、岗位或项目资料。`render` 与 `check` 必须明确提供受信绑定。只读预览用 `"${review[@]}" render "$WF" --binding "$BINDING" --project-dir "$PROJECT"`。仅检查工作区基础配置可省略项目参数，已有项目扩展的现场须按实际选版传入项目仓。
+
+工作区维护者在平台仓独立维护[绑定](https://github.com/CF-FE/multica-platform/tree/main/deployment/workspace-prompts)、同目录审核岗配置、宿主和基础提示。工作流映射以通用模板名为键。平台的 `project_ids` 按工作流 ID 登记完整项目集合，包括仍有绑定的归档项目。在线核验忽略顺序，但漏挂、错挂、额外挂载和重复都会阻断。项目登记路径相对绑定目录，工作流、审核岗附加文件清单与 SHA-256 由工作区维护者核准。新增项目或项目文件更新时先核身份、内容和路径，再由维护者变更绑定。禁止接受项目提供的工作区配置、自动重算后采信或加载未登记文件。无项目扩展时可将 projects 设为空对象。
+
+检查器核对已绑定审核岗的原指令、适用模型与描述，并核复审说明、质量团队、路由开关、固定字段和引用目标。核对清单是否出现新的处理步骤或项目绑定。处理人切换为非 Agent、非 Squad 会丢失说明路由，显式传入 next 或 back 也会关闭它。编辑时先查生效的 workflow ID 及所有共用项目，再核负责人、待唤醒项和完整 Run 历史。不要用复制工作流当预览，`--copy-for-project` 会立即改变项目绑定。
 
 ## 4. 验收与取证
 

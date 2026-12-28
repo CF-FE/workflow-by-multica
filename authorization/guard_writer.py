@@ -11,22 +11,104 @@ from uuid import UUID, NAMESPACE_URL, uuid5
 
 ROOT = Path(__file__).resolve().parent
 
-# One already debited take. The parent decision identifies the work, never
-# substitutes for this task's native approval, active writer or review.
-T001_SUBJECT = dict(
-    workspace_id="e25be43b-82b6-419d-9085-bb5c5700b1af",
-    project_id="be3d81b3-9bbd-4b58-98f6-6180911cea96",
-    issue_id="01a2b202-a0dc-7529-97f6-ed3ebe985bdf",
-    grant_id="01a2b235-4d90-75d6-baa2-983ba98563ad",
-    operation_id="8de1d7bf-e68c-50f0-a4c6-b01f7c79b41f/T001_000_089/generate_voice_clone/1",
-    resource="T001_000_089",
-    version="c6adfe38d72f70ab3e20083d8a6a62ba5481a141a1ab463576976ba20330a003",
-)
-T001_EXECUTION = "d2e8b55f-2d08-535c-a14b-9b45dd60ca53"
-
 
 def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode()
+
+
+# Historical identities are immutable release inputs. This opaque index only
+# routes affected keys when the platform record is missing. It cannot grant a
+# binding. Ordinary projects require neither a record nor a new index entry.
+_COMPAT_SHA = "a72062a477a14f475683da29a54b5fd4deff4f073d112c1d6b4a80c8d1d0c94c"
+_COMPAT_KEYS = frozenset((
+    "1af31b072110be76147f67bd84c92f8dd0790e38a7b750464a38c583f0c3ec1e",
+    "17e9ad5d6acaf4aacd6839ce2d778c170953a4b03441492ed21c3b7735b99d3d",
+    "7cd1592b54fbdaa254ee80949bc812dc5c6c9b92e3e02a8da8db93a4f6e7f984",
+    "08492045cd9f2dbb3e6c8aa34d771f7082c0109361411a1a184684edb98a836f",
+    "a5df428c7b2a6155413f4259155f43d14a6149c9a490bc41d9aa5c0977b62422",
+    "986ba0792f26faeb67fa684e1d91917a198a77c097c9043e69748b7de9837d16",
+    "5fade53838673eb7aaba735a5a9a95548f6bff0b16ef5c65fb269e27658e1f83",
+    "829b4d6aa6e53c63c0204740690f00bcfc364b795731d32e640be667f1488ccf",
+    "656d225f56804a0397fcfd574a0015e0b6c52a092f0ba6d93e0f39fbefcb18c5",
+))
+
+
+def _compatibility_path():
+    # The service and standalone clients receive a read-only adjacent release.
+    # Only a source checkout uses the adjacent platform repository.
+    root = ROOT
+    if ROOT.name == "authorization" and ROOT.parent.name == "workflow-by-multica":
+        root = ROOT.parents[1] / "multica-platform" / "authorization"
+    return root / "operation-compatibility.json"
+
+
+def _fingerprint(*key):
+    return sha256(canonical(key)).hexdigest()
+
+
+def _compatibility_keys(record):
+    subject = record["subject"]
+    project = subject["project_id"]
+    return frozenset((
+        _fingerprint(project, record["action"], subject),
+        _fingerprint("execution", record["execution"]),
+        *(_fingerprint("execution", value) for value in record["blocked"]),
+        *(_fingerprint("scope", project, action) for action in record["protected_actions"]),
+        _fingerprint("registration", project, subject["operation_id"].split("/", 1)[0]),
+        _fingerprint("resource", project, subject["issue_id"], subject["resource"]),
+        *(_fingerprint("version", project, value) for value in record["versions"]),
+    ))
+
+
+def _load_compatibility():
+    path = _compatibility_path()
+    try:
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("missing platform operation history")
+        raw = path.read_bytes()
+    except OSError as exc:
+        raise ValueError("unreadable platform operation history") from exc
+    if sha256(raw).hexdigest() != _COMPAT_SHA:
+        raise ValueError("untrusted platform operation history")
+    record = json.loads(raw)
+    if record["schema"] != 1 or _compatibility_keys(record) != _COMPAT_KEYS:
+        raise ValueError("wrong platform operation history version")
+    return record
+
+
+def _affected(cfg, execution):
+    if _fingerprint("execution", execution) in _COMPAT_KEYS:
+        return True
+    if _fingerprint("scope", cfg.get("project"), cfg.get("action")) not in _COMPAT_KEYS:
+        return False
+    for subject in cfg.get("subjects", ()):
+        project = cfg["project"]
+        if (_fingerprint("registration", project, subject["operation_id"].split("/", 1)[0]) in _COMPAT_KEYS
+                or _fingerprint("version", project, subject["version"]) in _COMPAT_KEYS
+                or _fingerprint("resource", project, cfg["issue"], subject["resource"]) in _COMPAT_KEYS):
+            return True
+    return False
+
+
+def check_compatibility(cfg, execution):
+    """Protect a previously debited operation on both prepare and consume."""
+    if not _affected(cfg, execution):
+        return
+    record = _load_compatibility()
+    if execution in record["blocked"]:
+        raise ValueError("operation already claimed")
+    if execution != record["execution"]:
+        if cfg["action"] in record["protected_actions"]:
+            raise ValueError("must use original execution")
+        return
+    subject = record["subject"]
+    if not (cfg.get("auto_bound") is True and cfg["action"] == record["action"]
+            and cfg["agent"] == record["agent"]
+            and all(cfg[k] == subject[k+"_id"] for k in ("workspace", "project", "issue"))
+            and cfg["purpose"] == record["purpose"] and cfg["max_uses"] == record["max_uses"]
+            and cfg["subjects"] == [subject] and cfg["executions"] == [execution]
+            and cfg["valid_until"] and cfg["valid_until"] <= record["until"]):
+        raise ValueError("wrong historical binding")
 
 
 def operation(action, subject, project_id):
@@ -36,10 +118,13 @@ def operation(action, subject, project_id):
         isinstance(subject.get(k), str) and subject[k].strip() for k in ("operation_id", "resource", "version")
     ):
         raise PermissionError("missing immutable operation identity")
-    if (action == "recording.produce" and project_id == T001_SUBJECT["project_id"]
-            and subject == T001_SUBJECT):
-        return T001_EXECUTION
-    digest = sha256(canonical([project_id, action, subject])).hexdigest()
+    digest = _fingerprint(project_id, action, subject)
+    if digest in _COMPAT_KEYS:
+        record = _load_compatibility()
+        if (subject != record["subject"] or action != record["action"]
+                or project_id != subject["project_id"]):
+            raise ValueError("historical subject mismatch")
+        return record["execution"]
     return str(uuid5(NAMESPACE_URL, "guard.operation/v1/" + digest))
 
 

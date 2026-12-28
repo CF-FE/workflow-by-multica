@@ -3,7 +3,8 @@ import csv
 import io
 import json
 
-from run_scope import require
+from pathlib import Path
+from run_scope import Stop, require
 
 
 def rows(name, raw, key):
@@ -25,10 +26,22 @@ def rows(name, raw, key):
     return result
 
 
+def profile(project, rule, count):
+    path = Path(__file__).resolve().with_name("evidence.json")
+    require(path.is_file() and not path.is_symlink(), "bad_profile")
+    cfg = json.loads(path.read_bytes())
+    require(cfg["schema"] == 1 and cfg["project"] == project
+            and rule == {"profile": cfg["profile"]} and count == cfg["items"], "bad_profile")
+
+
 def compare(project, rule, files):
-    if rule["profile"] == "voice-index-v1":
-        from audio_evidence import audit
-        return audit(project, files)
+    if rule["profile"] != "rows-v1":
+        profile(project, rule, len(files))
+        from audio_evidence import audit, AudioError
+        try:
+            return audit(project, files)
+        except AudioError as exc:
+            raise Stop(str(exc)) from None
     require(rule["profile"] == "rows-v1" and len(files) == 2, "unsupported_check")
     left, right = (rows(name, data, rule["key"]) for name, data in files.items())
     columns = next(iter(left.values()))[1].keys()

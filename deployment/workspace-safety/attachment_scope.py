@@ -135,7 +135,8 @@ def audit_plan(ctx, policy, read, project):
         require(len(spec["items"]) == 2 and set(rule) == {"profile", "key"}
                 and isinstance(rule["key"], str) and 0 < len(rule["key"]) <= 128, "bad_row_rule")
     else:
-        require(rule == {"profile": "voice-index-v1"} and len(spec["items"]) == 7, "bad_profile")
+        from attachment_checks import profile
+        profile(project, rule, len(spec["items"]))
     items = {item: item_spec(ctx, read, project, trigger, here, spec, item)
              for item in spec["items"]}
     require(all(v[4] for v in items.values()), "content_not_granted")
@@ -205,7 +206,6 @@ def child(args):
 
 def audit_child(root):
     from attachment_checks import compare
-    from audio_evidence import AudioError
     key = check_child(Path(root), Path(os.environ["TEMP"]))
     payload = sys.stdin.buffer.read(2 * LIMIT + 1)
     require(len(payload) <= 2 * LIMIT, "oversize")
@@ -215,7 +215,7 @@ def audit_child(root):
         counts = [parse(name, raw)[0] for name, raw in files.items()]
         result = compare(batch["project"], batch["rule"], files)
         report = dict(counts=counts, result=result)
-    except (Stop, AudioError) as err:
+    except Stop as err:
         reason = str(err)
         report = dict(stopped=reason if re.fullmatch("[a-z_0-9]{1,64}", reason) else "invalid_data")
     except (ValueError, IndexError, TypeError, KeyError, StopIteration, AttributeError, csv.Error):

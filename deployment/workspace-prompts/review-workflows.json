@@ -1,6 +1,6 @@
 {
   "workflows": {
-    "6bae7989-b4f7-4e05-bc27-72b86fafd449": [
+    "standard": [
       "team_dispatch",
       "review_role",
       "review_authorization",
@@ -14,7 +14,7 @@
       "metadata_encoding",
       "review_routes"
     ],
-    "422a6ad6-9fd3-4d77-bebf-f394d439fa12": [
+    "decision": [
       "team_dispatch",
       "review_role",
       "review_authorization",
