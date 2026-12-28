@@ -141,7 +141,7 @@ def run_delegated(action, subject, nonce, effect):
 
 def run_attested(action, subject, effect, *, context=None):
     """Bind the persisted effect to original approval and independent review IDs."""
-    require(action in ("artifact.freeze","cover.adopt"),"unsupported attested writer")
+    require(action in ("artifact.freeze","cover.adopt","cover.produce"),"unsupported attested writer")
     return _execute(action, subject, None, effect, context=context, attested=True)
 
 
