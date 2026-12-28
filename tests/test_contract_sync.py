@@ -28,6 +28,26 @@ def manifest():
 
 
 class Manifest(unittest.TestCase):
+    def test_every_required_target_rejects_float_and_mixed_links(self):
+        project = sync.Project.parse(json.dumps(manifest()), SITE)
+        paths = ["docs/guide.md", "config/policy.json", "skills/demo/SKILL.md"]
+        rev = "b"*40
+        site = replace(SITE, releases={"example": (project.project_id, rev)},
+                       entrypoints={"example": {"home": paths, "overview": paths}})
+        src = sync.Source(Path("."), "example", paths[0], rev, project, site)
+        links = [src.url(rev, path) for path in paths]
+        current = " ".join("[v](" + link + "?plain=1#part)" for link in links)
+        with patch.object(sync, "git", return_value=b"blob"):
+            sync.check_entrypoints(src, current, current)
+            for link in links:
+                for bad in (current.replace(link, link.replace(rev, "main")),
+                            current + " [old](" + link.replace(rev, "c"*40) + "?plain=1)",
+                            current + " <" + link.replace(rev, "main") + "#part>"):
+                    with self.subTest(link=link, bad=bad):
+                        for pair in ((current, bad), (bad, current)):
+                            with self.assertRaisesRegex(ValueError, "入口版本"):
+                                sync.check_entrypoints(src, *pair)
+
     def test_external_package_binding_scopes_and_redirection(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()

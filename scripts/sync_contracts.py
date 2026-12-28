@@ -9,7 +9,7 @@ import posixpath
 import re
 import subprocess
 import sys
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 from uuid import UUID
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -398,14 +398,17 @@ def check_entrypoints(src, overview, front):
                     and not agent.get("archived_at"), "岗位身份不符")
             content = agent["instructions"]
         require(isinstance(paths, list) and paths, "入口未指定文件")
+        versions = {}
+        for url in re.findall(r"https://github\.com/[^\s<>\x60\x22\x27)]+", content, re.I):
+            parts = unquote(urlsplit(url).path).strip("/").split("/", 4)
+            if (len(parts) == 5 and parts[0].lower() == "cf-fe"
+                    and parts[1].lower() == src.name.lower() and parts[2] in ("blob", "tree")):
+                versions.setdefault(posixpath.normpath(parts[4]), set()).add(parts[3])
         for path in paths:
             require(re.fullmatch(r"[\w./-]+", path) and ".." not in path.split("/"), "入口路径无效")
             revision = site.releases[src.name][1]
             require(git(src.repo, "cat-file", "-t", revision + ":" + path).strip() == b"blob", "入口目标缺失")
-            prefix = f"https://github.com/CF-FE/{src.name}/"
-            versions = re.findall(re.escape(prefix) + r"(?:blob|tree)/([^/\s]+)/"
-                                  + re.escape(path) + r"(?=[#)\s]|$)", content)
-            require(set(versions) == {revision}, f"入口版本不符 {key} {path}")
+            require(versions.get(path) == {revision}, f"入口版本不符 {key} {path}")
 
 
 def sync(project, sources, apply=False, *, manual=False):
