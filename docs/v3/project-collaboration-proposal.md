@@ -305,7 +305,7 @@
 
 ### 单集父卡如何核收
 
-普通卡直接核原生子项和交付物。多步骤任务可选用下表，只记本层核收进度，依据列链接实际子卡原件。“前置”仅引用本块 ID。把下例用于原卡时，保留两行 HTML 标记，去掉外层代码围栏，替换示例状态和依据。已有清单就更新原表。工具不会自动同步子卡。专项送签另引用固定版本的成品清单，不能拿持续更新的推进表作成品摘要。
+普通卡直接核原生子项和交付物。仅旧件已有或委托明确指定时沿用下表，只记本层核收进度，依据列链接实际子卡原件。“前置”仅引用本块 ID。把下例用于原卡时，保留两行 HTML 标记，去掉外层代码围栏，替换示例状态和依据。已有清单就更新原表。工具不会自动同步子卡。专项送签另引用固定版本的成品清单，不能拿持续更新的推进表作成品摘要。
 
 ```markdown
 <!-- coordination-checklist -->
@@ -394,6 +394,6 @@
 
 ## 核查依据
 
-- [治理原则](../service-responsibilities.md#长期治理原则)、[任务项目归属](../../skills/multica-backend/SKILL.md#任务项目归属)、[交付主责与原卡清单](../../skills/workspace-coordination/references/coordination.md#由原卡清单推进)。
+- [治理原则](../service-responsibilities.md#长期治理原则)、[任务项目归属](../../skills/multica-backend/SKILL.md#任务项目归属)、[交付主责与原卡清单](../../skills/workspace-coordination/references/coordination.md#按原卡推进)。
 - [清单与接续](../../skills/workspace-coordination/references/continuation-triggers.md#读取和更新原卡清单)、[原生唤醒](../native-wakeup-cloud.md)、[工作流路由手册](../deploy/self-hosted-workflow-routing.md#2-原生步骤与业务规则)、[既有 ADR-010](../decisions/010-self-hosted-workflow-routing.md) 和[裸调入口](https://github.com/CF-FE/multica-platform/blob/main/deployment/raw-judge/README.md)。
 - 本轮只读核对本机 CLI 的 `multica issue create --help`、`multica issue wakeup create --help`，以及凡人项目的 `project get`、`workflow get` 和篇章 `issue children`。已核选项与配置，深层子任务、跨层接续和全程审核效果仍待自然样本验证。
