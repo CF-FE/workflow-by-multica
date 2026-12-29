@@ -2,7 +2,7 @@
 name: workspace-coordination
 description: 在 Multica 沿原卡分工、交付、独审、核收和解阻。项目负责人推进交付，协调员补跨项目和无人接手的缺口，G8 按委托交办与回收。
 metadata:
-  version: "1.49.33"
+  version: "1.49.34"
 ---
 
 # Multica 与云端 Dot 协作规范
@@ -69,7 +69,7 @@ Run 长时间无回件或唤醒排队，先[按原号查进展](references/conti
 
 质量派审先核独立性、实有读权、隔离和工具，同等条件优先材料或行为所在环境。沿原号只补差额，换岗不重复派审。[Mac 与 Win 选岗](references/coordination.md#小队派工和独立复审)
 
-局部核验留原线程。`in_progress` 卡每次委派 win-work DSH 隔离复核（含同帖补件、复验），按[首行声明](references/coordination.md#小队派工和独立复审)填本次真实 source，不沿用上轮。整卡送审按生效步骤交一次。工作流要求记录时，执行者写 `review_submission`，审核者写 `review_loop`，各用 `issue metadata set --type string` 保存 JSON 文本并用 `issue metadata get` 读回，不用 `property` 或新建属性。
+局部核验留原线程。`in_progress` 卡每次委派 win-work DSH 隔离复核（含同帖补件、复验），按[首行声明](references/coordination.md#小队派工和独立复审)填本次真实 source，不沿用上轮。整卡送审按生效步骤交一次。记录以生效 Workflow 为准。执行者写 `review_submission`（`executor_agent_id`、`candidate_run_id`、`artifacts` 含 `path` 和 `sha256`、`report_comment_id`），审核者写 `review_loop`，各用 `issue metadata set --type string` 保存 JSON 文本并用 `issue metadata get` 读回，不用 `property` 或新建属性。
 
 ### G8 经信箱交给工作区协调员
 
