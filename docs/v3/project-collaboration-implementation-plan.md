@@ -262,7 +262,7 @@
 
 ### 工作区主责巡查
 
-沿[主责与接续规则](project-collaboration-proposal.md#主责与接续如何查漏)分层查漏。原主责每轮查终点，分钟程序筛线索，协调员日巡和云端两班按各自权限兜底。核有主但无人续办、待许可无请示、已答未接和到期未复查。先对照原委托、原生阻塞、在途及受管回程。仅凭等待、无 Run 或 ready 为空不派工。正常等待不催。每项只留原记录。
+沿[主责与接续规则](project-collaboration-proposal.md#主责与接续如何查漏)分层查漏。原主责每轮查终点，原生视图筛常规候选，分钟程序只查异常线索，协调员日巡和云端两班按各自权限兜底。核有主但无人续办、待许可无请示、已答未接和到期未复查。先对照原委托、原生阻塞、在途及受管回程。仅凭等待、无 Run 或 ready 为空不派工。正常等待不催。每项只留原记录。
 
 | 入口 | 动作与边界 |
 |---|---|
@@ -286,7 +286,7 @@
 
 **阶段接回后的漏项复盘。** 12-01 的 A、B 已按原范围回件，A 为内部文字登记，B 仅收一张候选。10:28 [篇章回程](http://10.207.56.3:3000/cloud-work/issues/CLOU-177#comment-01a29147-050e-7827-a3ff-5aaebc53f1bd)后，负责人误将当轮整理停点延续到整个目标。至 11:35 再次介入，期间原程序 63 轮未提示。按历史评论、Run 和重建等待行回放，新规则在 10:33 识别待许可未见下一手，11:43 已有在途时不提醒。这是离线复现。原负责人现已[合并请示](http://10.207.56.3:3000/cloud-work/issues/CLOU-177#comment-01a29188-15fe-724a-8d8d-b6b92e07476f)，按[分项答复](http://10.207.56.3:3000/cloud-work/issues/CLOU-177#comment-01a2918a-9da3-7108-a738-62455f384c02)补同版清单和使用权证据。具体承办、期限、额度和执行条件以原卡为准，不作为其他任务默认值。
 
-**巡查在哪里看。** 腾讯主机的 [systemd 定时器](https://github.com/CF-FE/multica-platform/blob/main/deployment/unblock/multica-unblock.timer) 调用程序筛查，上一轮退出约一分钟后再查。09:22 至 09:28 实测六轮成功，启动间隔 61–65 秒。[主责检查](https://github.com/CF-FE/multica-platform/blob/be0e74261379ef0dc3ee21672323d956d8f36cdc/unblock/pickup.py#L340-L446)复用目录页，每轮至多展开 8 个入口，每个缺口至多 2 个。此上限不含原漏接复查、分页或写前复核。程序扫描不调用模型，命中并通过防重才可能启动协调员 Run。间隔不代表接手时延。只覆盖[已启用的具体线索](../unblock-operations.md#主责复查)，不替有主的候办卡发起业务。Multica 自动化列表显示每日查漏，单卡一次性复查查对应 Issue 的 Wakeup。
+**历史巡查取证。** 腾讯主机的 [systemd 定时器](https://github.com/CF-FE/multica-platform/blob/main/deployment/unblock/multica-unblock.timer) 调用程序筛查，上一轮退出约一分钟后再查。09:22 至 09:28 实测六轮成功，启动间隔 61–65 秒。[主责检查](https://github.com/CF-FE/multica-platform/blob/be0e74261379ef0dc3ee21672323d956d8f36cdc/unblock/pickup.py#L340-L446)复用目录页，每轮至多展开 8 个入口，每个缺口至多 2 个。此上限不含原漏接复查、分页或写前复核。程序扫描不调用模型，命中并通过防重才可能启动协调员 Run。间隔不代表接手时延。只覆盖[已启用的具体线索](../unblock-operations.md#主责复查)，不替有主的候办卡发起业务。Multica 自动化列表显示每日查漏，单卡一次性复查查对应 Issue 的 Wakeup。
 
 **配置与退出。** 原自动化 `d4c41e6d-47b1-4fd0-9af2-f869447edc77` 追加“主责覆盖与到期回查”，保留 Mike、`run_only`、原触发器和北京时间每日 16:00。正文 SHA-256 从 `26e33e0ce57c8afb3e4ced92288b21acea6df871dedc3632cad6267cf967ba09` 变为 `04f008ea5f30e1a59ffde1010e16690f4eb45e07e15835f80a710743a2b15b65`。增加叶子查漏后摘要为 `36bd706855ab6ba5312173dd34868ab60f54a697bcf1d4c24802503adc205c13`，增加主动接续查漏后为 `8473b322320d14f5f6b1c5f4a9155cf6980b776ed5d1db2ef2838ce275b19bfc`，本轮按最终目标合并查漏后为 `e4171757a86c8fd90c4bd3baaae65d6eb4726def8d18ac4aaccc9226468c4336`。原触发器、时区、下次运行及接收人不变。首次自然触发后查覆盖、原回执和未结项。若误派或重复，先停相关交接，核原号，再按来源单独撤回每日新增段或[停用快速检查](../unblock-operations.md#发布和回退)，保留原账、旧提醒和其他修改。
 

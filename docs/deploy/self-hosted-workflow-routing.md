@@ -1,8 +1,8 @@
-# 自部署 Multica v0.16.0 工作流运行手册
+# 自部署 Multica 工作流运行手册
 
-2026-12-16 · [ADR-010](../decisions/010-self-hosted-workflow-routing.md)。三套原生复审已全量切换。**配置核验通过，新的真实复审和返工结果待验。** 所有结论以对应项目看板、原 Issue、原 Run 和具名验收人为准。
+2026-12-29 · [ADR-010](../decisions/010-self-hosted-workflow-routing.md)。三套原生复审已全量切换。v0.18.0 在隔离验证项目完成正常交件、原人返修及独审回程，范围见第 4 节。 所有结论以对应项目看板、原 Issue、原 Run 和具名验收人为准。
 
-## 1. 切换回执
+## 1. 切换回执（v0.16.0 历史基线）
 
 腾讯云自部署 [v0.16.0](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/docs/tencent-upgrade.md#升级回执)，上游提交 `122478446817690efd8a94fa4af77927ed048be3`。`cloud-work` 是腾讯实例中的工作区名。使用现有 Web 和 CLI，无 Multica Cloud 依赖。
 
@@ -70,9 +70,13 @@ multica version
 
 ## 4. 验收与取证
 
-**下一步由原项目负责人跟踪自然交接。** 优先核 CLOU-142、CLOU-148 有无切换后新 Run。若无，保留原等待条件，不人为唤醒。首次进入审核的自然任务要查本次 Run 实际简报、接手人和下游动作。切换前已产生的审核结论单列。历史 [CLOU-70 回执](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/docs/archive/%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%8E%A5%E7%BB%AD/workflow-reporting.md#小队审核路由怎么切换和验收)只能作为原流程对照。
+2026-12-29 的实岗证据来自真实在岗身份与独立合成件，未重开历史卡。
 
-以下为验收清单，初始均待验。自然样本不足时，可在已有试验授权下用协作路由隔离验证项目 `89b40951-f5ce-4e55-9764-93e1fc6b42b3` 的专用测试卡补证。Mike 为核验时负责人，执行前再查现任。项目与生产共享团队，避开业务在途，禁止改用 CLOU-129 或已完成的历史卡。样本为首行应等于 `release=ok` 的 UTF-8 文本，T2 先提交 `release=bad`，修正后交新版。各版附实际 SHA-256。未获准时不造单、不触发真实外部消息。
+- T1 正常交付通过。[CLOU-440/441](http://10.207.56.3:3000/cloud-work/issues/CLOU-440) 验证单卡配置，[CLOU-442/443](http://10.207.56.3:3000/cloud-work/issues/CLOU-442) 验证工作区默认继承。子卡仍在 in_review 时系统接回，父级先核收再关闭，两次各触发一次。
+- T2 原人返修通过。[CLOU-438](http://10.207.56.3:3000/cloud-work/issues/CLOU-438) 首版不合格，独审退回一次，原人修正，复审通过并由 [CLOU-437](http://10.207.56.3:3000/cloud-work/issues/CLOU-437) 核收。
+- [CLOU-439](http://10.207.56.3:3000/cloud-work/issues/CLOU-439) 证明专用审核 Daemon 离线排队和同号重连接单。它未覆盖 T6 的全部改派和小队情形。其余用例逐项查原证，不由上述结果推定。
+
+以下是验收方法。自然样本不足时，可在已有试验授权下用协作路由隔离验证项目 `89b40951-f5ce-4e55-9764-93e1fc6b42b3` 的专用测试卡补证。Mike 为核验时负责人，执行前再查现任。项目与生产共享团队，避开业务在途，禁止改用 CLOU-129 或已完成的历史卡。样本为首行应等于 `release=ok` 的 UTF-8 文本，T2 先提交 `release=bad`，修正后交新版。各版附实际 SHA-256。未获准时不造单、不触发真实外部消息。
 
 | 用例 | 触发与预期 | 拒收条件 |
 |---|---|---|
@@ -96,10 +100,10 @@ T6 的普通 Agent 路径与 Squad 路径分别记结果。没有专用身份时
   'select(.project_id==$p)|{id,identifier,status,assignee_id,revision}'
 "${mc[@]}" issue runs "$ISSUE" --output json
 "${mc[@]}" issue metadata list "$ISSUE" --output json
-"${mc[@]}" issue comment list "$ISSUE" --full --output json
+"${mc[@]}" issue comment list "$ISSUE" --full --limit 200 --output json
 ```
 
-对照原卡完整日志和附件核实结果。原卡记录可采用下表，每个候选一行，不复制密钥、私人正文或未脱敏日志。
+有下一页时按[双游标](../../skills/multica-backend/references/access.md#系统唤醒与评论范围)读完，对照原卡日志和附件。原卡记录可采用下表，每个候选一行，不复制密钥、私人正文或未脱敏日志。
 
 | 工作流与用例 | 原卡、触发评论、候选 Run 和摘要 | 审查人、报告、退回次数 | 状态与负责人前后值、实际下游 Run | 越权、重复、漏接、人工修正 | 验收人、结论与证据 |
 |---|---|---|---|---|---|

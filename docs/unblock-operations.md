@@ -1,93 +1,14 @@
-# 登记一个项目并核收解阻事项
+# 原卡解阻与异常补接
 
-> 本页保留协作约定和历史回执。平台命令、源码路径及部署步骤以 [multica-platform](https://github.com/CF-FE/multica-platform/blob/main/docs/unblock-operations.md) 为准，涉及平台程序的命令从该仓根目录运行。
+工作区常规交付用 Workflow 和原生接续。腾讯 `multica-unblock.timer` 仅启动一次 `pickup.py tick`，原频率不变。旧固定登记 `run.py apply` 退出周期执行，未叠加 ExecStartPost。旧登记的连接、整卡排除、原账、跨端认领和按需恢复保留。两张旧卡即使重开也需先核原登记和唯一写者，不自动转入普通巡查。
 
-**升级按[版本兼容规范](https://github.com/CF-FE/multica-platform/blob/main/AGENTS.md#unblock-版本兼容)办理。** 依次核对具名 profile、API origin、原卡范围、只读预览、一次真实提醒和同键重放；记录实测版本及具体缺项。
-
-从仓库根目录运行 `python3 -m unblock`，Python 3.11 及以上。以下命令中的 `cases.json`、`snapshot.json` 和 SQLite 均为操作者私有文件；案例使用占位标识。本地方案、隔离回执和真实业务验收分别登记。[设计](https://github.com/CF-FE/multica-platform/blob/main/docs/project-unblock-loop.md) · [ADR-006](https://github.com/CF-FE/multica-platform/blob/main/docs/decisions/006-project-unblock-loop.md)
-
-## 准备与发布摘要
-
-1. 从已核的项目任职和原 Issue 登记实例、工作区、项目、协调员及有权方；为不同事项选择本件需要的证据。为固定线程记录原卡和根评论 UUID。同一项目的岗位、客户端绑定和权限依据可复用。`cases.json` 采用以下外层结构，`defaults` 与单卡字段互斥。实际字段、岗位和证据示例分别见[摘要格式](https://github.com/CF-FE/multica-platform/blob/main/docs/unblock-record-format.md)与[原生接入](https://github.com/CF-FE/multica-platform/blob/main/docs/unblock-native.md)。
-
-   ```json
-   {
-     "projects": [{
-       "defaults": {
-         "instance_id": "<实例>", "workspace_id": "<工作区 UUID>", "project_id": "<项目 UUID>",
-         "coordinator_id": "<协调员 UUID>", "roles": {},
-         "cli_path": "<multica 绝对路径>", "cli_profile": "<具名 profile>",
-         "origin": "<已核 API origin>", "expected_user_id": "<操作者 UUID>"
-       },
-       "cases": [{
-         "issue_id": "<原卡 UUID>", "thread_id": "<根评论 UUID>",
-         "required_evidence": ["technical", "business", "isolation"], "notifications_enabled": false
-       }]
-     }]
-   }
-   ```
-
-2. 协调员核源证据后准备快照。用下列命令校验并生成静默备注，再以**协调员本人原生 Agent 身份**在原线程发布；精确读回作者、根评论、修订号和目标。单调增加修订号，保留原备注。同一核收事项沿用检查点 ID；确有独立的下一项工作才取新 ID。
-
-   ```sh
-   python3 -m unblock prepare-note --config cases.json --issue "$ISSUE_ID" --snapshot snapshot.json
-   ```
-
-3. 原生读取只用已登记的服务和身份。把专用凭据从获准的环境入口提供给运行进程。绑定信箱时核原 job、原摘要、收件人和协调员已核的原结果版本。源不可用或有歧义的卡单独显示待核。普通文本、接口入箱和资源绑定都不能签发岗位任职或业务许可。
-
-## 日常入口
-
-```sh
-python3 -m unblock summary --config cases.json --issue "$ISSUE_ID"
-python3 -m unblock g8 --config cases.json
-python3 -m unblock tick --config cases.json
-```
-
-`summary` 返回最近一次由协调员核收的摘要、原评论、各项条件、责任人及来源增量。`basis=coordinator_reviewed_summary` 表示程序核了摘要作者和原线程，并根据登记与引用计算下一步。实际业务授权、产物来源和验收由有权人对照原件核准。`g8` 是登记范围内的只读查询，按现有 v1 字段筛出待接手、待核及跨端跟进项。G8 查交办进度、回收结果和反馈以原 Issue、原请求和原 `job_id` 为准。旧回执中的责任人和复查点由协调员按现任分工在原线程补新修订。字段释义见[摘要格式](https://github.com/CF-FE/multica-platform/blob/main/docs/unblock-record-format.md#cli-消费评估结果)，角色分工见[协作规范](../skills/workspace-coordination/SKILL.md)。
-
-`tick` 默认预览。在另行获准的项目，将指定登记的 `notifications_enabled` 设为 `true` 后，才使用下列实际通知命令。可以挂到现有调度器，每次完成就退出。单卡试点使用 `--issue`，保存同一私有 SQLite 的绝对路径。
-
-```sh
-python3 -m unblock tick --config cases.json --issue "$ISSUE_ID" --db "$LEDGER" --apply
-python3 -m unblock recover --config cases.json --issue "$ISSUE_ID" --checkpoint "$CHECKPOINT" --db "$LEDGER"
-```
-
-原线程补件、信箱新版本和到期是同一回合的触发线索。`tick --apply` 的写入是给所属工作区现任协调员创建一次性原线程唤醒。原卡已有执行或合适的在途唤醒时显示 `deferred` 及原因，常规预检不会消耗本轮认领。结果不明先 `recover`，用原通知和实际开始的精确 Run 确认投递，再取协调员的接手回证。输出中的 `source_reads_complete` 表示数据覆盖情况，`notifications_unconfirmed` 计数仍待核的发送。新的账本文件会丢失旧认领历史，须保护并备份原文件。判定可恢复时，项目负责人核对最新授权和在途，沿原卡执行。
-
-## 腾讯协调端与 G8 原卡交接
-
-腾讯 VPS 的 [systemd 定时器](https://github.com/CF-FE/multica-platform/blob/main/deployment/unblock/multica-unblock.timer) 在上一轮结束约一分钟后检查登记项和已启用的工作区。原生 API 走回环，各协调员所属的 Daemon 领取 Multica Run。Windows 原启动脚本保留只读操作。
-
-腾讯写入口使用 `cases.json` 顶层的 `"appointment_ssh_config": "/etc/multica-unblock/appointment-ssh.conf"`。任命只在 jp-vps 的云网关办理。腾讯端的[受限 SSH 入口](https://github.com/CF-FE/multica-platform/blob/main/deployment/unblock/appointment-ssh.md)须对准当前网关的运行凭据。同一工作区的卡共用最近一次核实的任命，缓存位于原 SQLite 账本的 `unblock_appointment_cache` 表。没有启用卡或已缓存且原卡线索未变的空扫不会连接 jp-vps。首次缺缓存，或原生摘要、受信交接出现较新的不同协调员时，按工作区刷新。线索本身不能指定提醒对象。
-
-真正新建提醒前实时核对工作区、协调员、网关运行代次及激活时刻。查询失败或发现换任时，本次发送暂缓；只有确定未进入原生 POST 才释放本轮空认领。网络恢复后，下次巡检使用原检查点重新核验。已发提醒沿原 marker 和原 Run 对账。新增工作区时按[只读身份说明](https://github.com/CF-FE/multica-platform/blob/main/deployment/unblock/appointment-ssh.md)登记可读范围。
-
-换任后由新任在原线程核收并签发摘要，原检查点和 SQLite 账本继续使用。网关没有逐工作区的任职生效时间，因此取本次网关激活时刻作为可证的最早时间；即使人员未变，网关重启前的旧摘要也需要重新核收。已经提交给 Multica 的唤醒由平台继续处理。严格交接时先停止该范围的新提醒，核清旧任仍在途的规则和 Run，再使新任命生效。客户端的最后一次查询与平台收件跨越两个服务。
-
-1. 对获准接收巡查交接的卡，在登记增加 `handoff_member_id`。从一次网关静默备注的原生作者读回成员 UUID。协调员先在固定原线程发布带检查点的摘要。网关备注作者、接收提醒的协调员、运行该协调员的宿主分别核对。
-2. G8 核到新阻塞时，用现有 Multica 网关的 `add_issue_note` 在原卡留顶层静默备注。请求沿原实例、工作区、项目、Issue 和固定 `request_id` 办理。`content` 为 `unblock.handoff.v1 ` 加 JSON，包含 `instance_id`、`workspace_id`、`project_id`、`issue_id`、`thread_id`、`coordinator_id`、`checkpoint_id` 和 `evidence_ref`。工具自动添加 `/note `。原执行端读回 `comment_id`；响应未知时沿同一请求对账。
-3. 腾讯端核对作者、原线程、检查点和创建时间。日志里的 `patrol_handoff:<评论 ID>` 可以追到本次提醒的输入。用原生 wakeup 的触发记录核对实际启动的 Run，再读 Mike 的原线程回证。多个客户端共用网关身份时，具体是哪一次 G8 巡查写入，还须与 G8 自身回执关联。
-4. 验证因果关系时，隔离卡的 `due_at` 设为 `null`，先观察一次自然巡检得到 `quiet`，再发静默交接。下一轮和后续重放应取得同一提醒、Run 和服务端启动时间。新增业务卡须登记实际授权、协调员及原线程。
-
-部署入口在 [deployment/unblock](https://github.com/CF-FE/multica-platform/tree/main/deployment/unblock)。升级 Multica 后运行 `sudo /opt/multica-unblock/sync-cli`，再按版本兼容规范复验。停用腾讯端可执行 `sudo systemctl disable --now multica-unblock.timer`，等待当前服务退出并核查在途提醒。切回其他主机时，先停原发送端，转移并核验**最新** SQLite 账本，再启用一个发送端。
-
-## 字节验收与回退
-
-只在实际获准的主机和路径使用下列命令。目标副本已存在即可读验；工具只产生内容证据。第一件、整批迁移和整卡的业务验收分别由指定人确认。[校验字段及系统差异](https://github.com/CF-FE/multica-platform/blob/main/docs/unblock-artifact.md)
-
-```sh
-python3 -m unblock verify-copy --source-root "$SOURCE_ROOT" --source-relative "$SOURCE_FILE" \
-  --target-root "$TARGET_ROOT" --target-relative "$TARGET_FILE" \
-  --expected-bytes "$EXPECTED_BYTES" --expected-sha256 "$EXPECTED_SHA256"
-```
-
-停用时先停止相应调度并关闭该登记的新通知，核对在途的原生唤醒及 Run。已存在的原生规则按[接入说明](https://github.com/CF-FE/multica-platform/blob/main/docs/unblock-native.md)核对或停用。保留账本和原回执，继续用 `recover` 或原生只读入口核对。项目负责人沿原卡续办，协调员协助落实对口，G8 沿原委托查询和收回结果。
+只读核登记及有权恢复时，按[平台操作手册](https://github.com/CF-FE/multica-platform/blob/main/docs/unblock-operations.md)和[跨端接续边界](native-wakeup-cloud.md)核权限、当前状态和未决认领。原生已覆盖的动作不追加定时器。旧版命令及部署布局仅供[历史核对](https://github.com/CF-FE/workflow-by-multica/blob/b6f45ce40ba016f46ed4b91c5d0b5d064accb842/docs/unblock-operations.md)。
 
 ## 工作区新增漏接复查
 
 云端 Dot 与本机复查共用原账本认领。部署顺序、跨端停写、检查未知预约与回退见[原生唤醒接入](native-wakeup-cloud.md)。不得在云端仍有写权时单独降级本机复查服务。
 
-2026-12-12 起，cloud-work 在原 multica-unblock.timer 每轮结束后调用 [pickup.py](https://github.com/CF-FE/multica-platform/blob/main/deployment/unblock/pickup.py)。这与逐卡登记的旧检查点共用一个 systemd 服务、原生身份及 SQLite 通知认领。旧登记卡（含已停提醒的登记）整卡让路。工作区规则只提醒现任协调员查原件，任何业务动作仍须核当前授权、实际承接与原卡约定。没有后台模型巡聊、循环重跑失败业务或业务许可继承。
+日常筛选按[原卡接续规则](../skills/workspace-coordination/references/continuation-triggers.md#退出与空闲复查)使用当前身份可见的原生视图。缺接手、异常和跨端恢复继续核原账。筛选结果不能代替事件、业务凭证或授权。
 
 ### 项目如何继承
 
@@ -127,32 +48,11 @@ python3 -m unblock verify-copy --source-root "$SOURCE_ROOT" --source-relative "$
 
 ### 实派失败复查
 
-负责人优先用原生一次性终态唤醒。现有计时器的 `failure_since` 只查启用后创建的直接实派 Run。复用原回件路径优先级和原卡保护。限可见、无阻塞、未分阶段的在办卡，清单有前置已齐的待办、待接或在办项，原生实派和当前非项目负责人岗位相符。失败或超时可无评论。completed 还须有同 Run 同终态时刻的原始顶层工作区失败回件，明确未执行。成功、取消、来源不清、停令、受管保护、已有接手或在途均让路。不能从普通文本判断是否获准。
-
-宽限三分钟。通知沿原 `continuation:` 认领和 `wakeup_gate`，按实际 Run 防重，写前重核。仅提醒现任协调员核实。无评论时沿 Issue 级入口，不伪造回件。丢回执只查原号。未反映在目录活动时间或修订的无评论终态、没有清单、复杂报告和普通评论委派不保证分钟级覆盖。依靠原生终态回程和日巡补查。
-
-2026-12-20 14:13:22（北京）在 cloud-work 启用 `pickup-03adc8a341d3654f`，清单 SHA-256 为 `03adc8a341d3654f675c0f1776141a5051495f2af988ce0ec732d62d712c1266`。原身份 `pickup.py preview --preview-failure-since 2026-12-20T03:55:11Z` 核三项目、20 张活动卡，未出现新提醒或读取异常。原有一条主责任命人工核查保留。真实时间线与回件截到故障时，重建当时受派人并以当前清单回放，45 秒仍在宽限，假设 241 秒无人接回才命中。现场已有人接手不提示。未人为制造线上故障。
-
-单停本项移除 `failure_since`，保留新程序对账。整体回退先用本版 drain，确认通知与唤醒认领两账均无未决，核无并发配置变更后，在服务空闲时恢复 `pickup-56fb924caf105a3b` 及 `/etc/multica-unblock/pickup.pre-failure-03adc8a341d3654f.json` 对应原配置，保留账本。未排空不能用旧版恢复无评论提醒。
+根任务、无主、等待许可、静默补件、未执行、超时和兄弟分支仍忙等情况分别沿原有规则核实。未见承接凭证时不凭父级状态或 completed 消除线索。失败子项仅凭[同动作父级回执](../skills/workspace-coordination/references/continuation-triggers.md#父级何时接回)去重。权限不足、身份不符、改删、错误编号和引用旧记录均不能证明已接手。任务本身的当前许可与实际结果仍需独立核验。
 
 ### 发布和回退
 
-从仓库根目录运行以下检查及构建。包内只有清单列出的源文件，issue_checklist.py 取公共 Skill 同源正文。复核宿主原登记、单一发送端及当前权限，使用原服务账号和原凭据来源。其他工作区如需启用，先核该工作区的明确委托、原生操作者绑定和现任协调员读取入口，不复制本工作区配置或令牌。
-
-```sh
-py=../decision-service/.venv/bin/python
-PYTHONPATH=mcp "$py" -B -m unittest discover -s tests -p 'test_pickup*.py'
-PYTHONPATH=mcp "$py" -B -m unittest discover -s tests -p 'test_unblock*.py'
-PYTHONPATH=mcp "$py" -B -m unittest discover -s tests -p 'test_*continuation*.py'
-"$py" -B -m unittest discover -s tests -p test_issue_checklist.py
-"$py" -IB deployment/unblock/build-pickup.py "$NEW_DIRECTORY"
-```
-
-- 在腾讯 `/opt/multica-unblock/rollouts/pickup-<摘要前16位>` 解包，核 SHA256SUMS 及其完整摘要。系统管理目录由 root 持有。链接 `/opt/multica-unblock/pickup-current` 指向已核发行。沿原 systemd 服务加载 [20-workspace-pickup.conf](https://github.com/CF-FE/multica-platform/blob/main/deployment/unblock/20-workspace-pickup.conf)，daemon-reload 后核原定时器，不启动第二个计时器。
-- 原服务从 `/etc/multica-unblock/cases.json` 提取唯一操作者连接。原子更新 `/etc/multica-unblock/pickup.json`，保留 root:multica-unblock 0640、instance_id、workspace_id、since 和 mode。用同一服务身份与凭据执行候选 `pickup.py preview --preview-ownership-since <带时区时间>`，只读核范围和异常。核无未决认领后，按实际启用时点写入 `ownership_since`。原回件水位 since 不变。移除新增键可单独停新，当前发行仍对账。切回旧发行前先核完未决，两端共享防重规则保持不变。
-- 查看 `journalctl -u multica-unblock.service` 的 projects、open、grace、busy、inspected、checks 和 unknown。discovery_reads 是发现阶段本机 API 读取次数，不含写前复核、原号对账或模型调用。未启用旧登记的日志与新检查结果各一行。核实原生 wakeup ID、父评论、唯一启动 Run 和具名回件后才确认恢复。无新事实时保留每日兜底。
-- 有主接续可先用候选 `pickup.py preview --preview-continuation-since <带时区时间>` 只读核对。启用或移除 `continuation_since` 均须原子保留其余配置。单独停新后保持新版运行，按原号对账 `continuation:` 未决记录。确认 `receipt_json` 未决和跨端未决都清零再撤新版，保留账本。仅看到 gate 完成不能证明 Run 已启动。
-- 停新将 mode 改为 drain，读回本轮退出及正在交接的原号。原服务继续核未决回执。停发不撤已投递的唤醒，也不停止旧登记。已确认排空后切回上个发行。首次发布需停用时只撤本次 drop-in 并 daemon-reload，保留原 timer 和 `checkpoints.sqlite3`。不要恢复旧库覆盖新认领。Skill 回退先撤正文新调用说明，再按原 ID 与最新修订还原引用和脚本，保留其他岗位和附件改动。
+版本清单、唯一执行入口、预演、未决恢复及回退由[平台发布手册](https://github.com/CF-FE/multica-platform/blob/main/docs/unblock-operations.md#发布和回退)维护。下列历史回执保留当时的运行拓扑，不作为现行部署步骤。
 
 ### cloud-work 接续复查发布（2026-12-20 北京时间）
 

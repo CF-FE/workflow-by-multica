@@ -2,6 +2,7 @@ import argparse
 import runpy
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from uuid import UUID
 
 
@@ -11,12 +12,22 @@ AGENT = UUID(int=1)
 
 
 class ContinuationPromptsTest(unittest.TestCase):
-    def test_handoff_checks_the_selected_agent_and_plain_comment(self):
-        body = f"[@经办人](mention://agent/{AGENT}) 请核收。"
-        for draft, target in [(body, None), (body, UUID(int=2)), ("/note\n" + body, AGENT)]:
-            with self.subTest(draft=draft, target=target):
-                self.assertIn("提示", PROMPTS["handoff"](draft, target))
-        self.assertIn("发送后", PROMPTS["handoff"](body, AGENT))
+    def test_removed_handoff_does_not_read_draft_or_dispatch(self):
+        with patch("sys.argv", ["check", "handoff", "--content-file", "draft"]), \
+                patch("sys.stderr"), patch("subprocess.check_output") as cli:
+            with self.assertRaises(SystemExit) as error:
+                PROMPTS["main"]()
+            self.assertEqual(error.exception.code, 2)
+            cli.assert_not_called()
+
+    def test_recheck_uses_injected_identity_and_is_read_only(self):
+        args = ["check", "recheck", "--issue", str(UUID(int=2)), "--parent", str(UUID(int=3)),
+                "--owner", str(AGENT), "--at", "2026-12-04T11:30:00+08:00", "--action", "复查"]
+        with patch("sys.argv", args), patch.dict("os.environ", MULTICA_CLI_PATH="native-cli"), \
+                patch("subprocess.check_output", return_value=b"[]") as cli, patch("builtins.print"):
+            PROMPTS["main"]()
+            cli.assert_called_once_with(["native-cli", "issue", "wakeup", "list", str(UUID(int=2)),
+                                         "--output", "json"], timeout=30)
 
     def test_only_the_new_action_with_matching_native_schedule_is_confirmed(self):
         args = argparse.Namespace(issue=UUID(int=2), parent=UUID(int=3), owner=AGENT,

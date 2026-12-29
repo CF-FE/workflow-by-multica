@@ -1,11 +1,9 @@
-"""Advisory checks for the two explicit actions in the coordination Skill."""
+"""Read back one explicitly scheduled recheck without creating or dispatching it."""
 
 import argparse
 from datetime import datetime
 import json
 import os
-from pathlib import Path
-import re
 import subprocess
 import sys
 from uuid import UUID
@@ -19,17 +17,6 @@ def instant(value):
     if result.utcoffset() is None:
         raise argparse.ArgumentTypeError("复查时刻须含时区")
     return result
-
-
-def handoff(body, recipient):
-    if not recipient:
-        return "提示：请具名接续人，并在普通回复中原生 @ 该人。"
-    if body.lstrip().split(maxsplit=1)[:1] == ["/note"]:
-        return "提示：当前为静默备注；需要交接时请使用普通回复。"
-    mention = r"\[@[^\]\n]+\]\(mention://agent/" + re.escape(str(recipient)) + r"\)"
-    if not re.search(mention, body):
-        return "提示：拟发正文缺少所选接续人的原生 @。"
-    return "正文已有目标岗位的原生提及。发送后按原评论核实接手。"
 
 
 def recheck(rows, args):
@@ -47,9 +34,6 @@ def recheck(rows, args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="mode", required=True)
-    reply = modes.add_parser("handoff")
-    reply.add_argument("--recipient", type=UUID)
-    reply.add_argument("--content-file", type=Path, required=True)
     check = modes.add_parser("recheck")
     for flag in ["issue", "parent", "owner"]:
         check.add_argument("--" + flag, type=UUID, required=True)
@@ -58,9 +42,6 @@ def main():
     check.add_argument("--old-wakeup", type=UUID)
     check.add_argument("--workspace-id", type=UUID)
     args = parser.parse_args()
-    if args.mode == "handoff":
-        print(handoff(args.content_file.read_text(encoding="utf-8-sig"), args.recipient))
-        return
     if not args.action:
         parser.error("请输入可区分新旧动作的复查短语")
     cmd = [os.getenv("MULTICA_CLI_PATH") or "multica"]

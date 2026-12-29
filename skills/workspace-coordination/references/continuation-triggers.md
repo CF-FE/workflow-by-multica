@@ -20,6 +20,8 @@
 - in_review 仅表示提交。核本轮 Run、实物和候选版本，已有 Workflow 送审就查接手。blocked、取消、失败、无交件结束、旧 in_review 后返修失败均不得核收。未指派且未启动、停放项不等，排队、重试、未读输入或子级仍等回程时可能继续等待。
 - 补件和返修走原卡。路由给受派人的评论可唤醒 blocked，改 todo 不保证开工。小队负责人离线先核原队列，重连核实际接手。按同卡、候选、动作查重。任何唤醒都不解除停令、不追加额度，结果未知先按原号对账。
 
+**失败子项的接回证据。** 先核失败执行号、同项目直接父卡、实物和已有补办。只有当前父级受派人从对应的 delegated_failure 或 child_done Run 核实并实际接手，尚无新执行号且需要留下承接凭据时，才在父卡本次原回执中按每项一行写下 `已接回失败子项 <子卡UUID> <失败Run UUID> 已核实并由我处理`。同批失败项在同一帖合并。可在首行单列 `/note`，其余仅写上述精确承接行，UUID 填真实原号，不重复、不夹带示例或说明。按原触发线程回复。不额外发帖，不替人确认。未接、拒收、转交、只读未办及待授权均不写此句。此回执只用于同号去重，不能解除停令或代替核收。
+
 ## 读取和更新原卡清单
 
 在原描述保留一个推进清单块。主责栏为 `-` 时沿用块内的交付主责。前置填同块内的清单项 ID，多项用逗号隔开。总卡引用子卡回执与影响，原件继续在子卡维护。确需整卡独审时，送审字段填写同版候选证据和验收人。直接回执交付按原约定办理。
@@ -50,7 +52,7 @@ python3 scripts/issue_checklist.py update --issue "$ISSUE_ID" --item draft \
 
 ## 退出与空闲复查
 
-先看原生列表和本轮回程。已覆盖的回报不重复展开。无主、到期、缺件、接手不明或需核对历史时，用加载的 [continuation_scan.py](../scripts/continuation_scan.py) 定向查一张卡，必须给出实际 `--issue` UUID。禁止循环展开整个项目。日常增量用 `issue comment list <issue> --since <RFC3339>`，脚本核历史按双游标翻页。退出检查只排除同卡同身份的当前 Run，跨会话操作者默认核现任项目负责人。岗内用注入身份。第二条核原评论及关联回件、Run 和唤醒。
+常规筛选先用 `view list --project "$PROJECT" --output json` 核可见范围，再按原视图 ID 用 `view issues "$VIEW" --fields id,identifier,workspace_id,project_id,status,assignee_id --output json`，按 next_cursor 翻完。视图属当前账号，岗内可能属于运行时所有者。只用匹配本项目和本次范围的视图，不修改或共享。没有合适视图、需查无归属或核全覆盖时按原权限分页查原生列表。筛选不证明接手、授权或没有遗漏。已覆盖的回报不重复展开。无主、到期、缺件、接手不明或需核对历史时，用加载的 [continuation_scan.py](../scripts/continuation_scan.py) 定向查一张卡，必须给出实际 `--issue` UUID。禁止循环展开整个项目。日常增量用 `issue comment list <issue> --since <RFC3339>`，脚本核历史按双游标翻页。退出检查只排除同卡同身份的当前 Run，跨会话操作者默认核现任项目负责人。岗内用注入身份。第二条核原评论及关联回件、Run 和唤醒。
 
 ```sh
 python3 -IB scripts/continuation_scan.py --workspace-id "$WS" --project "$PROJECT" --issue "$ISSUE" --current-run "$RUN"
@@ -180,7 +182,8 @@ multica issue wakeup runs "$ISSUE_ID" "$WAKEUP_ID" --output json
 
 **先选一条能送达的路径。** 发件人核当前跟踪卡、关联业务卡、外部原号、既有订阅、唤醒和在途。由一位能读取外部原件的具名 Agent 回收，原负责人验收。已有回件马上核增量，不为换卡再唤醒。已有可靠回调或原生条件时按原号跟，确认事件能送到实际接手人。只有等待未来自然样本且不影响当前交付时，才可只留观察项和触发条件。
 
-- **可直接匹配**：关联 PR 合并或检查、前置卡完成、指定 Run 结束，按实际事件建一次性条件。先核目标、权限、超时和回程。GitHub Issue 的新评论不属于 Multica 的评论事件。
+- **有可观察来源时只走一条原生路径。** 同一动作已有 Workflow、系统回程或有效规则时不再登记。未覆盖时选一次性 `--kind event --mode once`，指定原线程、接手人和截止时间。可按原 Run 用 `--task-id` 配终态事件，按本卡状态用 `--until-status`，按现有外部前置卡用 `--until-issue` 和 `--until-issue-state`，按关联 PR 用 `--until-pr`。条件与事件二选一。先读当前事实，已发生就直接对账。需超时接回时用同一规则的 `--on-timeout wake`，不并挂 at、every 或 cron。触发后核原件、当前授权和实际接手，不能用事件代替验收。
+- 原生评论事件只在 Issue 和作者足以定位时使用。GitHub Issue 外部回复、特定正文及指定线程不由本站 comment.created 精确覆盖。跨分支等待由共同父级接回，禁止给同级加等待。
 - **不能直接匹配**：已知时间用一次 `at`。无承诺日期但影响交付时由主责按时效定首次复查。通常先一次，确需多次且有授权才用 `every`，上限四次、间隔至少 15 分钟，同时设置截止时间。按下表选择间隔。云端沿原 MCP 资格，不因 CLI 能建就绕开限制。
 按原卡证据选择最高的实际阻塞程度，记录受影响的交付、档位和最晚有效时间。仅因等待时间长或卡片优先级高不升档。有承诺时间或已知限流窗口时避免无效空查，若超过交付时限，先交主责处理风险。
 
@@ -214,15 +217,15 @@ python3 -IB scripts/continuation_scan.py --workspace-id "$WS" --project "$PROJEC
 
 ## 回件和定时复查提示
 
-经办人仅在明确选择以下动作时调用随本 Skill 分发的 [check_continuation.py](../scripts/check_continuation.py)。脚本输出办理提示，沿当前身份使用原生 CLI。普通汇报、已有可靠回程的同一动作沿原路办理。外部回件按上节区分触发来源。
+普通交接直接按[原线程办理](#交回件时触发下一步)。仅需直接交办时在正文中原生提及目标人，代码示例和静默 `/note` 不作送达。沿同一幂等键核原评论、实际目标与接手 Run，结果不明先对账。无需脚本检查草稿。
 
-- **交他人处置。** 在提交普通回复前，将同一份 UTF-8 正文和预期接续人的 Agent ID 交给提示入口。缺人或正文未原生提及该人时，补齐后沿原评论发送一次；已有同动作接手回执时直接引用。发送后按上文核真实接手。
+[check_continuation.py](../scripts/check_continuation.py) 仅用于已约定定时复查的读回。
+
 - **到时复查。** 定时唤醒只查漏。提前收到交件就沿原号核实续办，到点只核余项。 只在已选定定时兜底时核对原生一次性唤醒。用原线程锚定评论、负责复查的 Agent、带时区的时刻及指令里标识具体动作的短语查询。若正撤旧提醒，传入旧唤醒 ID 以排除它。提示未匹配时先核已有安排（含等义指令、原登记入口及已经触发的 Run），确认缺失才补建一次并重新读回。无法读取时保留待核，不重复建单。
 
 从已加载 Skill 目录执行，Windows 使用宿主已有 Python 并按本机 shell 传参。运行内沿用注入的 `MULTICA_CLI_PATH` 和身份。本机操作者可给 `recheck` 传 `--workspace-id` 指定已授权工作区。
 
 ```sh
-python3 scripts/check_continuation.py handoff --recipient "$AGENT_ID" --content-file "$REPLY_FILE"
 python3 scripts/check_continuation.py recheck --issue "$ISSUE_ID" --parent "$CHECK_COMMENT_ID" --owner "$CHECK_AGENT_ID" --at "$CHECK_AT" --action "$CHECK_ACTION"
 ```
 

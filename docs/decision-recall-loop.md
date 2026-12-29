@@ -1,4 +1,4 @@
-# 原卡决策召回与结果回收实施方案
+# 原卡决策与结果恢复
 
 > 本页保留协作约定和历史回执。平台命令、源码路径及部署步骤以 [multica-platform](https://github.com/CF-FE/multica-platform/blob/main/docs/decision-recall-loop.md) 为准，涉及平台程序的命令从该仓根目录运行。
 
@@ -6,15 +6,11 @@
 
 新工作从项目原工作流进入。按原生项目、场景、单元及检查点核已发布规则和执行宿主绑定。已激活 v2 的场景只走项目登记和原登记回传；需有限判断时由该流程沿冻结请求调用服务。只有明确 `route=legacy` 或核实当前场景未启用 v2，原业务负责人才能按现行职责直接判断，确需比较时从原 Run 走既有有限判断入口。路由、写入或投递状态未知时沿原意图核对。
 
-凡人 `cover.internal_review` 的正式新检查点在 mac-work 使用 `~/.config/decision-service/fanren-cover/run`，按原工作流提供冻结输入。其他已核实未启用 v2 的场景，由原业务负责人在原 Run 判断，需要时使用已有授权的有限 MCP，并沿同一路径回证一次。原 `~/.multica/decision-loop/run` 以原任务、检查点、角色和冻结决定为恢复依据。原单元可补齐首次采用和结果；上一阶段人工接管、没有模型决定 ID 时，原单元唯一已发采用回件也可作为结果恢复依据。已有的原生结果继续沿原动作及目标版本对账，反馈沿原事件及修订补缺。用[管理制品构建脚本](https://github.com/CF-FE/multica-platform/blob/main/deployment/decision-loop/build-recovery.sh)打包，使宿主入口只接收既有业务范围。知识管理员 Win 入口走原已送达的知识回件。原「待决策」自动交接已退出，历史部署、旧卡统计和补传证据保留如下。
-
-同步腾讯 `cloud-work` 的原 `decision-service` Skill 时，按线上 `SOURCE.json` 核对上游原始文件，再运行[渲染脚本](https://github.com/CF-FE/multica-platform/blob/main/deployment/decision-loop/render-cloud-work-skill.py)插入[工作区路由段](https://github.com/CF-FE/multica-platform/blob/main/deployment/decision-loop/decision-service-routing-overlay.md)。`SOURCE.json` 的顶层提交和摘要指向上游正文，`platform_overlay` 写入该工作区覆盖的提交、路径和实际正文摘要。升级上游先对照并渲染，使用原 Skill ID 与最新 revision，逐字读回生效正文和来源文件。
+旧 decision-loop 仅用于已有任务的恢复。按原身份、原检查点、冻结意图与回执对账。缺原始依据则停在核实，不在旧入口新建决定、另行发件或重复执行业务。项目实际绑定和宿主发布按[平台当前入口](https://github.com/CF-FE/multica-platform/blob/main/docs/decision-recall-loop.md#当前入口)复核。
 
 ### 2026-12-02　旧发件入口退役回执
 
 [归档回执](https://github.com/CF-FE/multica-4-dot/blob/ddda1ca4d5828893203d5039815db302144d711f/docs/archive/%E5%B7%A5%E4%BD%9C%E6%B5%81%E4%B8%8E%E6%8E%A5%E7%BB%AD/decision-handoff.md#2026-12-02旧发件入口退役回执)保留配置、验证与恢复依据。旧自动发件入口已退役。
-
-适用对象是已经绑定项目和运行身份的 Multica 角色。公子授权本轮在本地实现和隔离验证。覆盖两个常用动作：负责人在当前 Run 比较可行路线，负责人在同一原卡报告已经观察到的结果。知识管理员通过自己的入口补案例。[ADR-008](decisions/008-decision-recall-and-outcomes.md) · [现行选路与失败交办](https://github.com/CF-FE/multica-platform/blob/main/docs/unblock-route-selection.md)
 
 ## 交付边界与任务责任
 
@@ -53,64 +49,9 @@ A、B、C 可并行，只共享检查点契约；D 对集成兼容与证据负�
 5. 在隔离环境贯穿选择 → 原件 → 评论投递 → 反馈 → 案例读取 → 新问题召回。记录执行来源，区分接口模拟、原服务契约和真实生产行为。下一张真实多路线原卡由公子提供，届时只读复核。使用效果看少做的试验、到首个有效动作耗时及新增等待。
 6. 发布须另行授权。启用前在目标宿主校验实际服务身份、项目映射、私有状态路径、原生 CLI 能力及知识管理员回程。服务不可用时继续独立获准事项；停用新入口后只对账在途，不删状态，不重发原动作。
 
-## 调用入口与配置
+## 既有检查点恢复
 
-公共入口为 `python -m decision_loop <操作> --issue <原卡> --checkpoint <业务检查点>`。在仓库根目录或能加载该模块的受管运行环境中执行，从标准输入传入 UTF-8 JSON，标准输出给出 JSON 回执。退出码 0 表示工具返回了业务结果，调用方再核 `status`、`receipt`、`feedback`。工作区、Agent、活动 Run、原卡项目与当前任命从原生数据校验。选路和原卡登记使用 Python 3.11+；MCP 传输与知识工具使用宿主中兼容的 MCP SDK；本次测试使用 Decision Service 的既有环境。
-
-配置文件位于宿主运行账号的 `~/.multica/decision-loop/config.json`，与同目录的 `state.sqlite3` 一起由宿主维护。目录应仅向原运行账号开放。下面是配置形状，示例地址与标识须替换成实际获准登记。决策使用宿主明确选择的一个传输：`decision_mcp_url` 为 Streamable HTTP MCP 入口，或 `decision_service_url` 为已获准的 v1 REST 基地址（不含 `/v1`）。两者均只读取原角色注入的 `DECISION_AGENT_TOKEN`。bank 的生产读取权限由决策服务独立校验。本地项目映射只确定知识管理员的目标 bank。
-
-```json
-{
-  "decision_mcp_url": "https://decision.example.invalid/mcp",
-  "workspaces": {
-    "<workspace UUID>": {
-      "server_url": "<与 Daemon 注入一致的 Multica 地址>",
-      "knowledge_agent_id": "<已登记知识管理员 UUID>",
-      "projects": {"<project UUID>": {"bank_id": "<项目 bank>"}}
-    }
-  },
-  "knowledge_stdio": {
-    "command": "<知识管理员宿主的受管 Python 绝对路径>",
-    "script": "<已安装的受限 knowledge_project_memory.py 绝对路径>"
-  }
-}
-```
-
-`knowledge_stdio` 仅供知识管理员的 `case*` 操作使用。现有 win-work 受限代理原生核验自己的角色和项目；其他工作区即使配置了 bank，仍要先具备等价授权的代理。检查点应跨进程、跨同角色的 Run 保留。主机迁移时先停写并迁移原状态，不能假设新建空账本能接续一次丢失的远端响应。
-
-| 操作 | 输入要点与结果 |
-|---|---|
-| `choose` | 输入 `request` 包含稳定 `question_key`、问题、当前授权与前提证据 `context`、候选 `choices`（ID、说明、参数）。候选已由负责人按当期授权筛选；显式排除可用 `metadata.executable=false`。可选 `fixed_candidate` 表示已由确定性规则唯一选定。返回 `direct`、`suggested`、无候选或具体未决状态。 |
-| `apply` | 传 `question_key`、实际 `candidate_id`、`reason` 和 `evidence_refs`。冻结唯一采用意图，先将推荐、实际路线与理由记入原卡静默备注，再回填采用事件。有权人确须人工接管时传 `manual_basis`；已登记路线遇迟到建议只对账。业务动作沿原执行入口办理。 |
-| `report` | 传 `action_id`、`target_version`、`outcome`、`expected`、`observed` 和 `evidence_refs`。有原决定时附对应 `decision_id`。失败使用同一条普通原卡评论交办；成功默认静默留证，确需分享时传 `share_case:true`；未知只留待核。已观察到原执行终态或验收结论时分别传 `execution_status`、`execution_ref`、`quality_status`。例如作业正常结束、指标不达标可记 `completed` 与 `failed`。服务反馈故障只影响反馈状态。 |
-| `decision` / `flush` / `revise` | 用 `decision` 读取原决定的服务端事件和覆盖。给 `flush` 传 `{}`，恢复原检查点的反馈并对账原卡；传 `{"event_id":"<原事件 ID>","revision":1}`，只核对和补传这一版已冻结事件。`revise` 接收纠正或完整的后续修订。 |
-| `case-recall` / `case-read` / `case` | 知识管理员在获准 Run 中以 `query` 搜索，按 `document_id` 读完整正文及摘要。确认处置后传 `comment_id` 与 `case`（`intent_key, bank_id, document_id, query, mode`），`reference` 引用原条目，`append` 带审核过的 `expected_sha256` 和 `addition`，`create` 带增量及查重结论。原操作待处理时沿相同输入对账；完成后回原线程同版文档 ID 与摘要。 |
-
-例如本轮准备先比较两种已获准的核验顺序，可将以下正文送入 `choose`。执行方把可追溯的当前授权和现场事实写进 `context`；授权依据对不上的候选在请求前排除。
-
-```json
-{"request":{"question_key":"verification-order","question":"先核时长预算还是先审原音？","context":{"scope":"二者均获准只读","evidence_refs":["原卡授权与同版候选引用"]},"choices":[{"candidate_id":"budget","description":"先计算保留片段的最短时长","parameters":{}},{"candidate_id":"audio","description":"先核原音完整性","parameters":{}}]}}
-```
-
-如该轮没有决策 ID，负责人仍可把以下结果直接送入 `report`。同动作、版本与相同输入可对账；同键换参数返回冲突。评论已经认领而提交状态未知时，只读恢复；若进程恰在认领与发出之间退出，不能据查无结果自动断定未提交。此时由原主责核清原件并处理。普通手写评论须沿既有协作规范办理；程序绑定与去重保证覆盖经此入口登记的意图。
-
-```json
-{"action_id":"shorten-retained-segments","target_version":"v2","outcome":"failure","expected":"有效时长不超过 21.74 秒","observed":"保留段与接缝仍占 22.31 秒","evidence_refs":["同版帧表与原始回执引用"]}
-```
-
-### 反馈欠项和异常恢复
-
-负责人以原身份在原卡运行 `report` 时，工具先保存原卡回执和当前结果事件，再核对同一检查点的已冻结欠项。批量或单事件 `flush` 遇到 `pending/transport_error` 时自动等 5 秒重试；如果仍是同一错误，再等 10 秒重试一次。批量补传先查完整批，每轮只等待一次。每次重试先按原事件 ID 和修订查账；服务已收且正文和回执匹配时直接确认，查明缺项才发送原事件。
-
-`apply`、`report`、`revise` 的前台反馈也沿用这套策略，等待计入原有的 15 秒共享预算。剩余时间不足以等待下一轮，或两次重试后仍有故障时，欠项保留在原检查点。负责人可在原 Run 收尾或下次接续时调用 `flush`；返回 `feedback_resume` 时可直接沿用其中的参数。独立的 `timeout`、明确拒权和修订冲突沿原有处理路径返回。用 `decision` 可查两类事件的实际回执和覆盖；原端未观察到执行终态时，服务的结束单元分母可以为空。历史原生发送已认领且读回无唯一回件时，主责用原操作号、原 Run 和原线程继续核验；旧运行凭据已失效且无法核实原发送时，保留待证并交具名维护者核实，不在新 Run 重造原生发件。
-
-一个检查点登记一个与决定关联的执行单元。独立动作或版本使用自己的检查点；对原执行后来取得的质量证据，用同一结果事件的下一修订。明确拒权且已保存服务端未受理证据时，补权后沿原请求查账，同题和同一冻结输入可恢复提交。仅有历史发送认领、服务超时或投递未知时，沿原号只读核对。人工先行后取得迟到推荐，在原检查点调用 `flush` 核对推荐与当时的实际选择。若此前已有未关联决定的结果评论，可用原 `report` 字段附上已核的决定 ID，将反馈关联到原评论。
-
-## 本地复核入口
-
-- A [决策请求与授权召回](thread://01a22a5e-ade6-7622-965d-1047de71b915?hostId=local)，B [原卡回执与实际投递](thread://01a22a5e-bed7-7692-bc5c-9124b47aefcf?hostId=local)，C [反馈回收与案例复用](thread://01a22a5e-ccf9-7220-b691-088dd00c5314?hostId=local)。三个本地会话均使用 gpt-6.2-sol。主会话复核 D 及整条路径。
-- 单模块及仓库回归使用 `python -B -m unittest discover -s tests -q`。执行全部跨进程契约演练时，用已安装决策服务、MCP SDK、FastMCP、uvicorn 的 Decision Service 虚拟环境，设置 `PYTHONPATH=mcp` 后运行同一命令；详细检查见[端到端测试](https://github.com/CF-FE/multica-platform/blob/main/tests/test_decision_loop_integration.py)。契约演练只绑定本机回环地址，使用临时数据库、临时 HOME、合成权限、业务卡和模型响应。
-- 重点比对推荐与实际采用、原卡评论与知识 Run 触发源、稳定反馈事件、原文档摘要，以及下一独立问题返回的案例 ID。服务有回执、知识文档落库、实际业务受益分别取证。
+由原写者按[异常恢复说明](https://github.com/CF-FE/multica-platform/blob/main/docs/decision-recall-loop.md#反馈欠项和异常恢复)核对原事件、动作和版本。只有确证缺失的结果才补传。原设计和历史参数见[冻结快照](https://github.com/CF-FE/workflow-by-multica/blob/b6f45ce40ba016f46ed4b91c5d0b5d064accb842/docs/decision-recall-loop.md#调用入口与配置)，不用于新派工。
 
 ### 2026-11-30 主会话复核回执
 
@@ -124,12 +65,7 @@ A、B、C 可并行，只共享检查点契约；D 对集成兼容与证据负�
 
 ## 生产部署与新任接入
 
-2026-11-30，凡人项目负责人的 mac-work 入口为 `~/.multica/decision-loop/run`，知识管理员的 win-work 入口为 `%USERPROFILE%\.multica\decision-loop\run.cmd`。两个宿主校验了同一发布包，源码提交 `d3e061e`，SHA-256 为 `a6062f730a106c0b22db30aac5d0746d62bb7af16b43eae6ce9de9f4452cc0bf`。两位角色已按原 ID 更新指令并读回，原挂载和运行时绑定均复核。
-
-- **查经验。** 先看本项目；缺少适用案例、版本不符或问题有共性时，自主查工作区共享库和相关项目库。已知原文 ID 可直达。把 bank、文档 ID 和适用条件带回当前原卡；检索顺序用于减少无关结果，业务授权仍看原卡。明确需要多个库时，在同一次 `choose` 显式选择，多个 bank 可并行检索；同题已提交则按原请求对账。
-- **已验范围。** cloud-work 当前项目登记对应 `fanren-work` 与 `multica-4-dot`。已核负责人独立身份和服务的两库读权。Hindsight 网关原先对共享库返回 403，补齐专用只读身份的范围后，从决策服务的实际检索通道分别查询，两库各返回 3 条带文档 ID 的结果。该网关身份的写操作清单为空，两库仍按原有权限维护。负责人真实 Run 的推荐、采纳与原卡回收留待自然业务核验。
-- **新建与换任。** 同宿主复用程序。新项目登记项目 UUID 与 bank 一次；给现任负责人的独立身份同步项目范围和工作区已开放的读库范围，同时核网关读权。换任复用项目登记，核新任身份和旧任仍承担的职责。首笔实际需要经验的原卡，核推荐引用是否来自预期库，及采用依据是否符合现场条件。跨库查询无需逐单请示。
-- **回退。** 恢复两位角色此前的指令，停用新入口，保留宿主账本对账。撤回读权时只移除本次新增且无人依赖的授权，按角色、决策服务和上游网关分别读回。处理中的原操作沿原 ID 核实。
+新任按[当前入口](#当前入口)核实项目与权限，不继承旧写入权。2026-11-30 的部署参数只供[历史核账](https://github.com/CF-FE/workflow-by-multica/blob/b6f45ce40ba016f46ed4b91c5d0b5d064accb842/docs/decision-recall-loop.md#生产部署与新任接入)。
 
 ### 2026-12-01　凡人三张原卡的反馈补传
 
