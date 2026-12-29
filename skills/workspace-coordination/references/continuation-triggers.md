@@ -221,14 +221,14 @@ python3 -IB scripts/continuation_scan.py --workspace-id "$WS" --project "$PROJEC
 
 普通交接直接按[原线程办理](#交回件时触发下一步)。仅需直接交办时在正文中原生提及目标人，代码示例和静默 `/note` 不作送达。沿同一幂等键核原评论、实际目标与接手 Run，结果不明先对账。无需脚本检查草稿。
 
-[check_continuation.py](../scripts/check_continuation.py) 仅用于已约定定时复查的读回。
-
-- **到时复查。** 定时唤醒只查漏。提前收到交件就沿原号核实续办，到点只核余项。 只在已选定定时兜底时核对原生一次性唤醒。用原线程锚定评论、负责复查的 Agent、带时区的时刻及指令里标识具体动作的短语查询。若正撤旧提醒，传入旧唤醒 ID 以排除它。提示未匹配时先核已有安排（含等义指令、原登记入口及已经触发的 Run），确认缺失才补建一次并重新读回。无法读取时保留待核，不重复建单。
-
-从已加载 Skill 目录执行，Windows 使用宿主已有 Python 并按本机 shell 传参。运行内沿用注入的 `MULTICA_CLI_PATH` 和身份。本机操作者可给 `recheck` 传 `--workspace-id` 指定已授权工作区。
+**到时复查。** 只在已约定定时兜底时，沿运行内注入的 CLI 和原身份核对。提前收到交件就沿原号续办，到点只核余项。
 
 ```sh
-python3 scripts/check_continuation.py recheck --issue "$ISSUE_ID" --parent "$CHECK_COMMENT_ID" --owner "$CHECK_AGENT_ID" --at "$CHECK_AT" --action "$CHECK_ACTION"
+"$MULTICA_CLI_PATH" issue wakeup list "$ISSUE_ID"
+"$MULTICA_CLI_PATH" issue wakeup get "$ISSUE_ID" "$WAKEUP_ID"
+"$MULTICA_CLI_PATH" issue wakeup runs "$ISSUE_ID" "$WAKEUP_ID"
 ```
+
+用列表定位候选，读回同工作区、原卡、锚定评论、复查人和完整动作，核启用、一次性定时（`at`、`once`）和带时区的下次触发时刻，排除被替换的旧号。仅短语相同不能确认覆盖。已触发的核实际 Run 和结果。若未匹配，先查等义安排、原登记和原卡 Run，读不到或有冲突就保留待核，不重复提交。只有确认缺失且能完整指定原动作才补建一次并读回。
 
 下一次自然回件按原评论、Run 和唤醒记录核三项：有可执行余项能查到具名接手，已承诺定时复查能读回覆盖该动作的安排，同一动作只派一次。新证据或批准到件后由原主责续办。

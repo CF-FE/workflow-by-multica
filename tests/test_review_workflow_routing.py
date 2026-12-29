@@ -149,12 +149,31 @@ class BindingTest(unittest.TestCase):
         self.assertEqual(texts["another"], "common\n\ndsh-reviewer")
         self.assertIn("mac-reviewer\n\n## 项目专项规则 · alpine", texts["mac-reviewer"])
         for name, expected in {
-            "first": "37c4236d4a572df5e799b3001f2c5931db559c0aa80666c061736a52203bf9d1",
-            "second": "c68a66950f28085861b74d6969ffc77b0ad78887cc77846718d2d24cc79701fa",
+            "first": "740e226c09714ed655fce4b77767366615bcb26f00c7f638380a09d4a1dc3a89",
+            "second": "b0f234f396bd15b28cb4003442e1ce00f668c4a49af45e2b698ca0a9041f833f",
         }.items():
             for rule in ("在原卡换回原执行者", "排队先等原号", "旧 in_review 后返修失败仍属未交件"):
                 self.assertIn(rule, texts[name])
             self.assertEqual(hashlib.sha256(texts[name].encode()).hexdigest(), expected)
+
+    def test_project_report_channel_keeps_shared_review_and_resubmission(self):
+        project = self.register("alpine", "auditor")
+        file = project / "deployment/workspace-prompts/review-workflows.json"
+        config = json.loads(file.read_bytes())
+        config["workflows"]["alpine"] = [
+            "review_report", "alpine", "report_receipt", "resubmit_or_block", "review_routes"]
+        file.write_text(json.dumps(config))
+        self.site["projects"]["alpine"]["sha256"]["workspace-prompts/" + file.name] = (
+            hashlib.sha256(file.read_bytes()).hexdigest())
+        self.binding.write_text(json.dumps(self.site))
+        _, _, _, texts = self.load(project, self.binding)
+        for name in ("first", "second", "alpine"):
+            for rule in ("失败报告须包含", "回复型Run按平台要求用正确parent",
+                         "核生效工作流、质量团队队列和实际接手", "旧 in_review 后返修失败仍属未交件",
+                         "具名审查员", "自动返工最多3轮"):
+                self.assertEqual(texts[name].count(rule), 1)
+            self.assertEqual("报告以 /note" in texts[name], name != "alpine")
+            self.assertEqual("\nalpine\n" in texts[name], name == "alpine")
 
     def test_project_isolation(self):
         a = self.register("alpine", "auditor")

@@ -32,6 +32,17 @@ class Index(unittest.TestCase):
                        unstaged=[] if staged else [ROW])
             self.assertEqual(self.check(doc),dict(parent=ISSUE,children={OTHER:"in_progress"}))
 
+    def test_children_preserve_native_status_keys_only(self):
+        row = dict(ROW, status="started_3")
+        doc = dict(total=1, stages=[dict(issues=[row])], unstaged=[])
+        self.assertEqual(self.check(doc), dict(parent=ISSUE, children={OTHER: "started_3"}))
+        for status in ("", None, 1, {"key": "started_3"}, "started_3\ndo-not-echo",
+                       "x"*33, "_start", "Started", "in.review", "in-review"):
+            self.check(dict(total=1, stages=[], unstaged=[dict(row, status=status)]), fail=True)
+        for edit in (dict(workspace_id=OTHER), dict(project_id=OTHER), dict(parent_issue_id=OTHER)):
+            self.check(dict(total=1, stages=[], unstaged=[dict(row, **edit)]), fail=True)
+        self.check(dict(total=2, stages=doc["stages"], unstaged=[row]), fail=True)
+
     def supply(self, *opts, fail=False, **changes):
         doc = dict(workspace_id=WS, project_id=PROJECT, issue_id=ISSUE, source_id="export-1",
                    version="r1", holder_id=OTHER, return_comment_id=str(UUID(int=5)),

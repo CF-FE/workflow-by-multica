@@ -88,7 +88,7 @@ def timestamp(s):
 
 
 def checklist(description):
-    if not description or (START not in description and END not in description):
+    if not description or not any(line in (START, END) for _, line in visible_lines(description.splitlines())):
         return {"checklist": "missing"}
     try:
         _, owner, review, items = parse(description)

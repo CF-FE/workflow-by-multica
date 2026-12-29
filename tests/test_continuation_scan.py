@@ -356,6 +356,15 @@ class Scan(unittest.TestCase):
         self.assertEqual(result["verify_questions"][0]["state"], "open")
         self.assertEqual(result["check_returns"][0]["delivery"], [["r", "lead", "running"]])
 
+    def test_fenced_examples_do_not_mask_native_returns(self):
+        for fence in ("~~~", "```"):
+            card = dict(CARD, description=f"{fence}md\n{TEXT}\n{fence}")
+            result = inspect(card, "lead", [], [], [NOTE])
+            self.assertEqual(result["checklist"], "missing")
+            self.assertTrue(result["check_returns"])
+            bad = dict(card, description=card["description"] + "\n<!-- coordination-checklist -->")
+            self.assertEqual(inspect(bad, "lead", [], [], [])["checklist"], "invalid")
+
     def test_malformed_is_not_empty(self):
         bad = dict(CARD, description=TEXT.replace("在办", "未达标"))
         self.assertEqual(inspect(bad, "lead", [], [], [])["checklist"], "invalid")

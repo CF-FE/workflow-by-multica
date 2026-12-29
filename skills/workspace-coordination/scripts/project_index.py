@@ -62,8 +62,10 @@ def project_index(doc, project, workspace, issue, *, sha256=None, size=None):
         ident = uid(row["id"])
         check(ident != issue and ident not in children and row["parent_issue_id"] == issue
               and row["workspace_id"] == workspace and row["project_id"] == project)
-        check(row["status"] in ("backlog","todo","in_progress","in_review","done","cancelled","canceled","blocked"))
-        children[ident] = row["status"]
+        # This read-only index projects native keys, never their meaning or writability.
+        status = row["status"]
+        check(isinstance(status, str) and re.fullmatch(r"[a-z0-9][a-z0-9_]{0,31}", status))
+        children[ident] = status
     return dict(parent=issue, children=children)
 
 
