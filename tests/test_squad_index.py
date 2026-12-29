@@ -23,6 +23,7 @@ class LeaderUpdates(IsolatedAsyncioTestCase):
             team = next(key for key, route in si.ROUTES.items() if route[0] == args[2])
             return dict(id=si.ROUTES[team][0], leader_id=team+"-lead", workspace_id=si.WORKSPACE)
         if args[:3] == ("issue", "comment", "list"):
+            self.assertEqual(args[3:], ("card", "--thread", self.note, "--full"))
             return [self.row]
         if args[:2] == ("issue", "runs"):
             return [dict(id="run", agent_id=self.run_agent, issue_id="card", workspace_id=si.WORKSPACE, status=self.run_state)]
@@ -81,6 +82,14 @@ class LeaderUpdates(IsolatedAsyncioTestCase):
         self.doc["id"] = si.ROUTES["ops"][1]
         self.assertEqual((await self.apply("ops", "ops-lead"))["status"], "completed")
         self.assertEqual(self.writes[0]["document_id"], "ops-squad-host-operations")
+
+    async def test_incomplete_note_cannot_update_index(self):
+        for key in ("content_truncated", "thread_folded", "folded_count", "deleted_at", "restricted"):
+            self.row[key] = True
+            with self.assertRaises(ValueError):
+                await self.apply()
+            del self.row[key]
+        self.assertEqual(self.writes, [])
 
     async def test_update_and_replay(self):
         self.assertEqual((await self.apply())["status"], "completed")

@@ -84,8 +84,12 @@ async def maintain(team, issue, note, agent, task, get, upstream):
     before = old["original_text"]
     if note is None:
         return dict(target, original_text=before, sha256=digest(before))
-    rows = get("issue", "comment", "list", issue)
-    signed = next((r for r in rows if r.get("id") == note), {})
+    rows = get("issue", "comment", "list", issue, "--thread", note, "--full")
+    matches = [r for r in rows if r.get("id") == note]
+    require(len(matches) == 1 and not any(matches[0].get(k) for k in
+            ("restricted", "deleted_at", "content_truncated", "thread_folded", "folded_count")),
+            "An intact original note is required.")
+    signed = matches[0]
     source_run = signed.get("source_task_id")
     require(source_run, "A native leader Run receipt is required.")
     if source_run != task:

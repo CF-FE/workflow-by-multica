@@ -30,6 +30,41 @@ def require(condition):
         raise ValueError("incomplete or inconsistent native records")
 
 
+def comment_history(fetch):
+    """--full unfolds threads. Only the paired cursor advances the raw page."""
+    rows, cursors = {}, set()
+    before = ()
+    previous = None
+    while True:
+        reply = fetch("--full", "--limit", "200", *before)
+        page = json.loads(reply.stdout)
+        require(isinstance(page, list) and (page or not before))
+        ids = {row["id"] for row in page}
+        require(len(ids) == len(page))
+        for row in page:
+            require(rows.setdefault(row["id"], row) == row)
+        notes = reply.stderr
+        require(not INCOMPLETE.search(notes))
+        matches = re.findall(r"^Next comment cursor: --before (\S+) --before-id (\S+)$", notes, re.M)
+        if not matches:
+            require(not re.search(r"cursor|omitted|--before|ancestor budget", notes, re.I))
+            return list(rows.values())  # inspect orders the merged history.
+        require(len(matches) == 1 and notes.count("Next comment cursor") == 1)
+        at, cid = matches[0]
+        require(cid in ids and str(UUID(cid)) == cid and cid not in cursors)
+        # The CLI may omit fractions in JSON. Preserve the original cursor for paging.
+        point = timestamp(at)
+        raw = rows[cid]["created_at"]
+        fraction = re.search(r"\.(\d+)", raw)
+        digits = min(len(fraction[1]), 6) if fraction else 0
+        unit = 10 ** (6 - digits)
+        require(point.replace(microsecond=point.microsecond // unit * unit) == timestamp(raw))
+        require(previous is None or (point, cid) < previous)
+        previous = (point, cid)
+        cursors.add(cid)
+        before = ("--before", at, "--before-id", cid)
+
+
 def native_task_id(env):
     """A warm session rotates the task ID per turn. Never export its environment."""
     direct = env.get("MULTICA_TASK_ID")
@@ -241,7 +276,7 @@ def inspect(card, lead, runs, wakeups, comments, current=None, *,
                 and row.get("project_id", card["project_id"]) == card["project_id"]
                 and not row.get("restricted"))
     require(all(row["issue_id"] == issue and not row.get("restricted")
-                and not row.get("content_truncated") and not row.get("thread_folded")
+                and not row.get("content_truncated") and not row.get("thread_folded") and not row.get("folded_count")
                 for row in comments))
     require(all(isinstance(row["enabled"], bool) for row in wakeups))
     by_comment = {row["id"]: row for row in comments}
@@ -463,7 +498,7 @@ def scan(read, ws, project, issue=None, current=None, *, actor=None, source=None
         try:
             c = read("issue", "get", cid, "--fields", ISSUE_FIELDS)
             require(c["id"] == cid and c["workspace_id"] == ws and c["project_id"] == project)
-            comments = read("issue", "comment", "list", cid, "--full")
+            comments = read("issue", "comment", "list", cid)
             rules = read("issue", "wakeup", "list", cid)
             runs = read("issue", "runs", cid)
             require(all(isinstance(x, list) for x in (comments, rules, runs)))
@@ -519,11 +554,16 @@ def main():
             parser.error("--check-at must be a timestamp with UTC offset")
     ws = str(args.workspace_id)
 
-    def read(*parts):
+    def invoke(*parts):
         cli = os.getenv("MULTICA_CLI_PATH") or "multica"
+        return subprocess.run([cli, "--workspace-id", ws, *parts, "--output", "json"],
+                              capture_output=True, encoding="utf-8", timeout=30, check=True)
+
+    def read(*parts):
+        if parts[:3] == ("issue", "comment", "list"):
+            return comment_history(lambda *flags: invoke(*parts, *flags))
         try:
-            reply = subprocess.run([cli, "--workspace-id", ws, *parts, "--output", "json"],
-                                   capture_output=True, encoding="utf-8", timeout=30, check=True)
+            reply = invoke(*parts)
         except subprocess.CalledProcessError as exc:
             if (parts[:2] == ("issue", "get") and parts[-2:] == ("--fields", ISSUE_FIELDS)
                     and "unknown flag: --fields" in (exc.stderr or "")):

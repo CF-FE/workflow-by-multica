@@ -1,6 +1,12 @@
 # Multica 认证、查询与操作
 
-操作前核对目标 CLI 的 `multica version`、相关 `--help`、实际身份及服务端版本。基础命令与现网回执按 v0.14.0 核对，当前部署见 [v0.16.0 差异](cli-v0.16.0.md)，历史行为见 [v0.14.2 差异](cli-v0.14.2.md)。[v0.14.0 现网基线](cli-v0.14.0.md) · [v0.14.2 官方 CLI 手册](https://github.com/multica-ai/multica/blob/f496e547c504969b17d565783910449a5c1535f5/CLI_AND_DAEMON.md)
+操作前核对目标 CLI 的 `multica version`、相关 `--help`、实际身份及服务端版本。基础命令与现网回执按 v0.14.0 核对，旧版见 [v0.16.0 差异](cli-v0.16.0.md)，历史行为见 [v0.14.2 差异](cli-v0.14.2.md)。[v0.14.0 现网基线](cli-v0.14.0.md) · [v0.14.2 官方 CLI 手册](https://github.com/multica-ai/multica/blob/f496e547c504969b17d565783910449a5c1535f5/CLI_AND_DAEMON.md)
+
+## 系统唤醒与评论范围
+
+- v0.18 用同一获权身份读 `GET /api/system-wakeups` 和 `GET /api/issues/{issue_uuid}/system-wakeups`，对照 `child_done` 的 enabled、timing、customized 及原卡等待原因。存量缺省 closed，新工作区默认 delivered，原卡实配优先。普通 `issue wakeup list` 不足以判定系统规则。整批可用 delivered，阶段推进仍等关闭。不要全局改时机。
+- 日常增量用 `issue comment list <issue> --since <RFC3339>`，只看新增。已知根帖用 `--thread <root_uuid> --full`。查历史授权、撤权、停令和证据用 `--full --limit 200 --output json`，逐页原样带回 stderr 的 `--before` 与 `--before-id`，直到没有下一页。API 对应 X-Multica-Next-Before 和 X-Multica-Next-Before-Id。不要用正文时间重建游标。默认 200、上限 2000，祖先额外返回，按 ID 去重并核版本及父链。截断、游标缺失或冲突时记未核。
+- `--full` 仅展开已解决线程。摘要、尾页、增量都不能排除历史停令。长期证据留原卡、版本、摘要及有读权的稳定原件引用。升级清理超过七天的已结卡附件前核项目文档引用保护，不把临时附件当唯一依据。
 
 ## 选择调用身份
 

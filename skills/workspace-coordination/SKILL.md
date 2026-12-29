@@ -2,7 +2,7 @@
 name: workspace-coordination
 description: 在 Multica 沿原卡分工、交付、独审、核收和解阻。项目负责人推进交付，协调员补跨项目和无人接手的缺口，G8 按委托交办与回收。
 metadata:
-  version: "1.49.26"
+  version: "1.49.27"
 ---
 
 # Multica 与云端 Dot 协作规范
@@ -77,7 +77,7 @@ Run 长时间无回件或唤醒排队，先[按原号查进展](references/conti
 
 ## 当前 Issue 的下一步由谁执行
 
-沿原生 Workflow、child_done、blockers_done 交接，已有可靠回程不再点名或补闹钟。普通选项用原生提问，专项决定沿原入口。按[原生接续规则](references/continuation-triggers.md#原生接续优先)核接手。 [操作](references/coordination.md#当前-issue-的下一步由谁执行)
+先核生效 Workflow 和原卡 child_done 时机。整批用原生汇总，独立就绪的分支由直接父级及时接回。交付、独审、核收分开，已有回程不再点名或补闹钟。普通选项用原生提问，专项决定沿原入口。按[原生接续规则](references/continuation-triggers.md#原生接续优先)核接手。 [操作](references/coordination.md#当前-issue-的下一步由谁执行)
 
 ## 原卡解阻闭环
 

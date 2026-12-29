@@ -10,6 +10,46 @@ from unittest.mock import Mock, patch
 module = runpy.run_path(str(Path(__file__).resolve().parents[1] /
                              "skills/workspace-coordination/scripts/continuation_scan.py"))
 scan, inspect = module["scan"], module["inspect"]
+
+
+class HistoryTest(unittest.TestCase):
+    def setUp(self):
+        self.rows = [dict(id=f"00000000-0000-0000-0000-{i:012}", created_at="2026-12-27T02:45:26Z",
+                          content="保留停令" if i == 1 else "回件") for i in range(203)]
+        self.cursor = ("--before", "2026-12-27T02:45:26.520773Z", "--before-id", self.rows[3]["id"])
+        self.next = "Next comment cursor: " + " ".join(self.cursor)
+
+    def page(self, rows, stderr=""):
+        return subprocess.CompletedProcess([], 0, json.dumps(rows), stderr)
+
+    def test_early_stop_and_repeated_ancestor(self):
+        fetch = Mock(side_effect=[self.page([self.rows[0], *self.rows[3:]], self.next +
+                    "\nNote: older comments were omitted by the response cap"),
+                    self.page(self.rows[:3])])
+        self.assertCountEqual(module["comment_history"](fetch), self.rows)
+        fetch.assert_called_with("--full", "--limit", "200", *self.cursor)
+
+    def test_incomplete_history_cannot_clear_stop(self):
+        first = self.page(self.rows, self.next)
+        for pages in ([first, first], [first, self.page([])], [self.page(self.rows[:1]*2)],
+                      [first, self.page([dict(self.rows[0], content="changed")])],
+                      [self.page(self.rows, "Next comment cursor: --before 2026")],
+                      [self.page(self.rows, "Note: older comments were omitted by the response cap")]):
+            with self.assertRaises(ValueError):
+                module["comment_history"](Mock(side_effect=pages))
+
+    def test_cursor_matches_visible_precision_and_goes_backwards(self):
+        first = self.page(self.rows[3:], self.next)
+        older = self.next.replace(self.cursor[3], self.rows[2]["id"])
+        for pages in ([self.page(self.rows, self.next.replace("12-27", "12-11"))],
+                      [first, self.page(self.rows[:3], older.replace("520773", "520774"))],
+                      [self.page([dict(self.rows[3], created_at="2026-12-27T02:45:26.519Z")], self.next)]):
+            with self.assertRaises(ValueError):
+                module["comment_history"](Mock(side_effect=pages))
+        pages = [first, self.page(self.rows[2:3], older), self.page(self.rows[:2])]
+        self.assertCountEqual(module["comment_history"](Mock(side_effect=pages)), self.rows)
+
+
 TEXT = """<!-- coordination-checklist -->
 ### 推进清单
 交付主责：甲

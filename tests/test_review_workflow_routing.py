@@ -142,9 +142,11 @@ class BindingTest(unittest.TestCase):
         self.assertEqual(texts["another"], "common\n\ndsh-reviewer")
         self.assertIn("mac-reviewer\n\n## 项目专项规则 · alpine", texts["mac-reviewer"])
         for name, expected in {
-            "first": "9234cbf92364ea291e7fe6a1aa216c0d24311d65b17d85e6aa14eb6320afb297",
-            "second": "2e06a97d472366b0f9f8bb9c22ff42743ec0b62706f8d6acf190720802b606d3",
+            "first": "37c4236d4a572df5e799b3001f2c5931db559c0aa80666c061736a52203bf9d1",
+            "second": "c68a66950f28085861b74d6969ffc77b0ad78887cc77846718d2d24cc79701fa",
         }.items():
+            for rule in ("在原卡换回原执行者", "排队先等原号", "旧 in_review 后返修失败仍属未交件"):
+                self.assertIn(rule, texts[name])
             self.assertEqual(hashlib.sha256(texts[name].encode()).hexdigest(), expected)
 
     def test_project_isolation(self):
