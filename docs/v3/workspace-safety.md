@@ -4,7 +4,7 @@
 
 ## 同一宿主上的岗位隔离
 
-普通任务用独立工作树。专岗专用限定制作入口，工具可内置资源监控和异常回收。质量独审不要求另设看护账号、计划任务或固定进程数。只有共享资源需要排他或记录必须由独立主体保护时，才按风险采用下列相应措施。共用系统账号时，目录名不能证明写者身份。
+普通任务用平台分配的独立工作目录。专岗专用限定制作入口，工具可内置资源监控和异常回收。质量独审不要求另设看护账号、计划任务或固定进程数。只有共享资源需要排他或记录必须由独立主体保护时，才按风险采用下列相应措施。共用系统账号时，目录名不能证明写者身份。
 
 - **系统权限。** 维护人核服务身份、实际进程身份、文件与父目录权限。确需独立保管时，只有指定服务写监督记录，执行岗和审核岗都不直连底表。服务名、身份标识可解析或同名文件存在都不能证明权限已生效。Windows 可按[服务 SID](https://learn.microsoft.com/en-us/windows/win32/api/winsvc/ns-winsvc-service_sid_info)和[服务控制权限](https://learn.microsoft.com/en-us/windows/win32/services/service-security-and-access-rights)分开验证。
 - **业务身份。** 受信入口逐次从平台核当前工作区、项目、原卡、岗位、运行时、Run 和动作。执行岗只能请求本次工作，独立核源岗用自己的 Run 查指定终态。客户端不能自行声明角色、传命令或指定可执行路径。
@@ -15,7 +15,8 @@
 
 | 工作 | 默认入口 | 执行前证据 |
 | --- | --- | --- |
-| 附件处理、复验、测试 | 按项目和 daemon 绑定原生 `worktree`。只处理附件时可用无远端的本机空 Git 仓库作种子 | 项目、受派人、Run、实际工作目录及临时目录。普通命令能在独立目录运行 |
+| 同卡同版已授权普通附件 | 当前 Run 的 [原生下载](../../skills/multica-backend/references/access.md#普通附件)，可用普通 workdir，同岗新 Run 重新取件 | 实际工作目录、原派审、附件 ID、上传人、版本、字节与摘要 |
+| 受管工作树附件专项、需隔离源码的复验或测试 | 按项目和 daemon 绑定原生 `worktree` | 项目、受派人、Run、实际工作目录及临时目录。普通命令能在独立目录运行 |
 | 生产、发布、恢复 | 实派写者沿原受控入口核到实际目标，限定动作与范围 | 核实原件、权限、在途、回退和原号回执。工作树变化后重新验证路径依赖 |
 | 必须原地的任务 | 只为相应任务安排受控目录，另行确认覆盖面 | 不把资料库或共享生产根绑定成所在项目全员默认工作目录 |
 
@@ -92,7 +93,7 @@
 
 ## 临时文件
 
-优先直接用本 Run 的工作树，上传交件并读回后交平台管理。需要独立临时目录时，在已安装工具的受管环境中运行[目录工具](../../deployment/workspace-safety/scratch.py)。Run UUID 取当前原生任务，调用方需检查退出码和返回值。不要用命令输出拼接删除目标。
+优先直接用本 Run 的独立工作目录，上传交件并读回后交平台管理。需要独立临时目录时，在已安装工具的受管环境中运行[目录工具](../../deployment/workspace-safety/scratch.py)。Run UUID 取当前原生任务，调用方需检查退出码和返回值。不要用命令输出拼接删除目标。
 
 ```text
 python -IB scratch.py create <Run UUID>
@@ -103,7 +104,7 @@ python -IB scratch.py release <同一 Run UUID> <create 返回的 receipt>
 
 ## 部署与验证
 
-1. 按原项目读回 `multica project resource list <project>`。确认目标 daemon 唯一对应的本地资源，核种子目录所有者、无重定向、无远端和空树。对只需附件的 Worker 可用 `multica project resource update <project> <resource> --local-path <seed> --execution-mode worktree`。需现成源码的任务用对应仓库工作树。不要覆盖其他项目或其他 daemon 的资源。
+1. 按原项目读回 `multica project resource list <project>`。确认目标 daemon 唯一对应的本地资源，核种子目录所有者、无重定向、无远端和空树。仅对需要受管工作树的专项 Worker 可用 `multica project resource update <project> <resource> --local-path <seed> --execution-mode worktree`。需现成源码的任务用对应仓库工作树。不要覆盖其他项目或其他 daemon 的资源。
 2. 在 [workspace-safety](../../deployment/workspace-safety/) 运行 `python -B -m unittest discover` 和 `node --test guard.test.mjs`。使用 Python 3.11+ 和可直接加载 TypeScript 的 Node。在目标主机新建按内容区分的工具目录，核每件摘要。除单测外验证实际用户可创建并按回执回收空目录。受限环境无法建立目录时留原工作树，不提升权限。
 3. Win OMP 使用 [tool_call 扩展](../../deployment/workspace-safety/multica-cleanup.ts)。部署时将平台受管 protected-roots.json 与扩展放在同一受保护目录，缺配置拒绝操作。部署前核受保护目录配置和已有扩展，空闲时安装到原账号的 `.omp/agent/extensions`，保留旧版和权限，新会话复验。用只打印文字的探针验证拦截，不在真实工作区试删。遇异常停用相关派发，先保留独立工作树，再按摘要恢复原扩展。资源需回退时，验证另一个隔离入口后再切换。
 4. 原生工作树隔离默认目录。OMP 仅检查受管工具调用里能识别的命令、目标和已登记的旧根。外部脚本、未挂载的工具、独立进程以及绝对路径访问仍需各自的系统权限控制。该扩展不能提供主机级文件隔离，目录回执也不能对抗同账户的恶意进程。

@@ -2,7 +2,7 @@
 
 ## 现行工作方式
 
-原生 worktree 的结构化附件用[受管附件入口](../../docs/v3/workspace-safety.md#win-dsh-工作树附件隔离)。下方仅 in_place 条件命中的旧目录重定向不覆盖 worktree。两个入口均不授予业务许可。
+同卡同版已获准普通件用[当前 Run 原生下载](../../skills/multica-backend/references/access.md#普通附件)，复审在本次 Run 的新目录重新取件。受管结构化附件沿[专项入口](../../docs/v3/workspace-safety.md#win-dsh-工作树附件隔离)，仍须首次 Run、工作树和授权声明。下方 in_place 目录重定向不覆盖 workdir 或 worktree。目录选择不授予业务许可。
 
 隔离委派沿本次 Run 默认根。pwsh 省略 workdir，先用 Get-Location 核实。禁止猜路径或复用前一次目录。工具要求必填时 workdir 可传空字符串，justification 填实际用途。标准库测试用 DSH 专用 Python。遇 ENOENT 先查工具实际传入的目录和程序，不以此认定 ACL 被拒或解释器缺失。
 

@@ -96,7 +96,7 @@ python3 -IB scripts/continuation_scan.py --workspace-id "$WS" --project "$PROJEC
 
 ## 从已核原件预览接续
 
-从运行时本次加载的 [workspace-coordination Skill 目录](../SKILL.md)执行。win-work 可用 `D:/Hindsight/app/.venv/Scripts/python.exe`，先核路径与版本。将截止时点已核的原件逐项写入 UTF-8 JSON 临时文件。
+普通续办直接查原卡、评论、Run 及回执，无需快照或额外目录。仅在跨系统对账或复杂恢复确需预览时，从运行时本次加载的 [workspace-coordination Skill 目录](../SKILL.md)执行。win-work 可用 `D:/Hindsight/app/.venv/Scripts/python.exe`，先核路径与版本。将截止时点已核的原件逐项写入 UTF-8 JSON 临时文件。
 
 ```sh
 python3 -B scripts/preview_continuation.py "$SNAPSHOT_FILE"
@@ -166,7 +166,7 @@ python3 -B scripts/continuation_scan.py --workspace-id "$WORKSPACE_ID" --project
 
 普通选择缺答复时当轮发原生 Question，正式许可沿指定批准入口并核送达。仅写“等许可”不算已请示。未获许可不复工。接收人按原标准查真实成果，completed 却未执行时不核收，沿原卡补缺，不为每个 Run 另挂检测。
 
-已启用快速复查的工作区沿原腾讯定时器核新增漏接。先留三分钟让原通知和在途接手。满足条件时只给现任协调员一次原卡核对提醒，写入结果未知按原号查账。原生交接、已启用唤醒或已登记检查点继续沿原路。协调员先查原动作、真实接手、同父新回件、暂停及权限；有据未接才在原授权内补交一次。已有核收或明确外部等待不发催办。
+已启用快速复查的工作区沿原腾讯定时器核新增漏接。核定向回件时，另一独立线程更早的等待不阻断本件。全卡停令、授权限制、关联等待和无法核清的情况仍须保留。先留三分钟让原通知和在途接手。满足条件时只给现任协调员一次原卡核对提醒，写入结果未知按原号查账。原生交接、已启用唤醒或已登记检查点继续沿原路。协调员先查原动作、真实接手、同父新回件、暂停及权限；有据未接才在原授权内补交一次。已有核收或明确外部等待不发催办。
 
 同一动作已有 Workflow、child_done、blockers_done、delegated_failure、原生队列或已登记回程可接手时，沿原号核对，不另发提醒。明确停令不催。仅在有据漏接、超时或回程缺失且需到时复查时，才由唯一经办人按原约定登记一次有期限的复查。到点先核原账，确认仍缺手才交协调员。生产放行和签认仍归原岗位。
 

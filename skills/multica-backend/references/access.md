@@ -35,7 +35,17 @@ multica --profile pilot --workspace-id "$WS_ID" runtime list --output json
 - 在 Run 内用 `"$MULTICA_CLI_PATH" ...`（POSIX / Git Bash）或 `& "$env:MULTICA_CLI_PATH" ...`（PowerShell），沿用已注入的 server、workspace 和 Run 身份，不另登 PAT profile。目标权限不足时，以实际拒绝说明交给获授权的操作者办理，保留最小回执。[Daemon 注入的运行指引](https://github.com/multica-ai/multica/blob/v0.14.0/server/internal/daemon/execenv/runtime_config_sections.go#L43-L58)
 - 经授权单独接入自托管实例时，先确认 API origin 和前端 origin。可在指定 profile 设置 `config set server_url` / `app_url`，交互执行 `multica --profile pilot login --token` 并在终端输入令牌。`setup self-host` 会配置地址、登录并启动 Daemon。其本机缺省为 API 8080、Web 3000，外部机器应使用已核准的实际地址。登录动作可启动或更新本机运行连接，先区分只读核验与新增接入。
 
+## 普通附件
+
+仅限有读权、用途明确且本次获准的同卡同版普通件，如 TXT、JSON。核当前工作区、项目、卡、岗位、运行时与 Run，以及原委托或质量队长派审、实际上传者、交件帖、版本、附件 ID 和预期摘要。件型看内容与授权，不能仅凭扩展名。受限、敏感、跨卡、专项及范围不明的材料保留原入口，拒绝或读取失败不换通道。
+
+核平台为当前 Run 分配的独立工作目录与工具实际目录一致。普通 `workdir` 即可，无需 Git 工作树、首次 Run 或 `ATTACHMENTS/1`。在该目录内用当前 Run 身份和注入的 CLI 按 ID 取件，例 `& $env:MULTICA_CLI_PATH attachment download <附件UUID> -o ./<本次Run UUID>`。取件前在工具内筛选原卡附件短字段，不输出下载链接或整份列表。目录由 CLI 新建，同名文件分开存放。新 Run 复审按新委托重新取本版，即使平台复用同岗工作目录也不借用旧会话凭据或文件。目录归属不明、指向共享根或目标冲突就停。
+
+核实际落点、字节数、SHA-256 与内容，按版本和原号回证。不执行附件，不自清目录。仅报告必要差异，不能核实的项标未验。
+
 ## 工作树附件隔离
+
+下述首次 Run、工作树和声明要求限原受管专项，普通件按上节办理。
 
 先按平台下发的岗位指令核工作区、岗位和 runtime，缺绑定或不符即停。先确认项目已挂对应 daemon 的唯一 worktree，核当前权限、附件读权和独立性。附件读取限同一岗在本卡首次原生评论委派，不用转发或旧会话。只允许同一项目已获准的脱敏 JSON、TSV 和 CSV，单件最多 2 MiB，文件名限 ASCII 字母数字、下划线、中划线和内部点。禁止执行附件。读前先选核验方式。读取原卡、评论及工具结果时只向执行器输出所需短字段，禁止先打印全文再截断。
 
