@@ -79,6 +79,13 @@ class ReviewRoutingTest(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "unavailable.*done"):
             SOURCE["check_review"](self.site, self.workflow, "review", self.step["instructions"])
 
+    def test_idle_review_keeps_optional_and_required_checklists_distinct(self):
+        prompt = (PROMPTS / "idle-review.txt").read_text()
+        for rule in ("普通新卡无需七列清单", "多步骤可选用", "已有清单继续维护",
+                     "明确要求填写的按约填写", "不得仅因缺清单催办、补派或阻止送审"):
+            self.assertIn(rule, prompt)
+        self.assertIn("有清单时核对可见的 verify_progress", prompt)
+
     def test_every_review_includes_one_common_route_with_all_outcomes(self):
         data = json.loads((PROMPTS / "review-workflows.json").read_text())
         for workflow, keys in data["workflows"].items():

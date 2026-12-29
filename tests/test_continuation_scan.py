@@ -345,6 +345,17 @@ class Scan(unittest.TestCase):
         self.assertTrue(a["check_returns"][0]["note"])
         self.assertNotIn("material", str(a))
 
+    def test_plain_issue_keeps_native_delivery_and_question_without_synthetic_rows(self):
+        plain = dict(CARD, description="独立核对同版附件。", assignee_id="lead")
+        question = dict(NOTE, id="ask", author_type="agent", author_id="lead", question={"title":"范围"})
+        result = inspect(plain, "lead", [dict(RUN, trigger_comment_id="note")], [], [NOTE, question])
+        self.assertEqual(result["checklist"], "missing")
+        self.assertNotIn("ready", result)
+        self.assertNotIn("verify_progress", result)
+        self.assertEqual(result["in_flight"], ["r"])
+        self.assertEqual(result["verify_questions"][0]["state"], "open")
+        self.assertEqual(result["check_returns"][0]["delivery"], [["r", "lead", "running"]])
+
     def test_malformed_is_not_empty(self):
         bad = dict(CARD, description=TEXT.replace("在办", "未达标"))
         self.assertEqual(inspect(bad, "lead", [], [], [])["checklist"], "invalid")
