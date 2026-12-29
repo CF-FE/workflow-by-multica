@@ -4,7 +4,7 @@
 
 ## 系统唤醒与评论范围
 
-- v0.18 用同一获权身份读 `GET /api/system-wakeups` 和 `GET /api/issues/{issue_uuid}/system-wakeups`，对照 `child_done` 的 enabled、timing、customized 及原卡等待原因。存量缺省 closed，新工作区默认 delivered，原卡实配优先。普通 `issue wakeup list` 不足以判定系统规则。整批可用 delivered，阶段推进仍等关闭。不要全局改时机。
+- v0.18 用同一获权身份读 `GET /api/system-wakeups` 和 `GET /api/issues/{issue_uuid}/system-wakeups`，对照 `child_done` 的 enabled、timing、customized 及原卡等待原因。未设置的存量工作区按 closed 处理。2026-12-29 已核 cloud-work 和星载-动环默认 delivered，原卡实配优先。普通 `issue wakeup list` 不足以判定系统规则。整批可用 delivered，阶段推进仍等关闭。切换工作区默认须有明确授权，先核在途和未消费回报。只改 timing，平台会重建继承规则的基线，保留显式配置及暂停项。切后核原卡和新建子项的实际继承，不逐卡覆盖。
 - 日常增量用 `issue comment list <issue> --since <RFC3339>`，只看新增。已知根帖用 `--thread <root_uuid> --full`。查历史授权、撤权、停令和证据用 `--full --limit 200 --output json`，逐页原样带回 stderr 的 `--before` 与 `--before-id`，直到没有下一页。API 对应 X-Multica-Next-Before 和 X-Multica-Next-Before-Id。不要用正文时间重建游标。默认 200、上限 2000，祖先额外返回，按 ID 去重并核版本及父链。截断、游标缺失或冲突时记未核。
 - `--full` 仅展开已解决线程。摘要、尾页、增量都不能排除历史停令。长期证据留原卡、版本、摘要及有读权的稳定原件引用。升级清理超过七天的已结卡附件前核项目文档引用保护，不把临时附件当唯一依据。
 

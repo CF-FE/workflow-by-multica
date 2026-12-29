@@ -1,4 +1,4 @@
-"""Read-only pre-exit and idle review. Signals are never permission to dispatch."""
+"""Read-only review of one Issue. Signals are never permission to dispatch."""
 import argparse
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -459,7 +459,7 @@ def inspect(card, lead, runs, wakeups, comments, current=None, *,
     return summary
 
 
-def scan(read, ws, project, issue=None, current=None, *, actor=None, source=None, release=None, external=None,
+def scan(read, ws, project, issue, current=None, *, actor=None, source=None, release=None, external=None,
          require_lead=False):
     p = read("project", "get", project)
     require(p["id"] == project and p["workspace_id"] == ws and not p["archived_at"])
@@ -468,50 +468,27 @@ def scan(read, ws, project, issue=None, current=None, *, actor=None, source=None
     if require_lead:
         # Only a current identity check. Neither historical authority nor a use permit.
         require(issue and current and actor and p.get("lead_type") == "agent" and actor == lead)
-    cards = []
-    if issue:
-        cards.append(issue)
-    else:
-        seen = set()
-        total = None
-        while True:
-            page = read("issue", "list", "--project", project, "--limit", "100",
-                        "--offset", str(len(seen)), "--sort", "created_at",
-                        "--fields", "id,workspace_id,project_id,status_category")
-            if total is None:
-                total = page["total"]
-            require(page["offset"] == len(seen) and page["total"] == total)
-            for row in page["issues"]:
-                require(row["workspace_id"] == ws and row["project_id"] == project
-                        and row["id"] not in seen and row["status_category"])
-                seen.add(row["id"])
-                if row["status_category"] not in INACTIVE_CARDS:
-                    cards.append(row["id"])
-            if not page["has_more"]:
-                require(len(seen) == total)
-                break
-            require(page["issues"] and len(seen) < total)
+    require(issue)
     result = {"read_only": True, "project": project, "lead": lead,
-              "mode": "exit" if current else "inspect" if issue else "idle",
+              "mode": "exit" if current else "inspect",
               "cards": [], "unknown": []}
-    for cid in cards:
-        try:
-            c = read("issue", "get", cid, "--fields", ISSUE_FIELDS)
-            require(c["id"] == cid and c["workspace_id"] == ws and c["project_id"] == project)
-            comments = read("issue", "comment", "list", cid)
-            rules = read("issue", "wakeup", "list", cid)
-            runs = read("issue", "runs", cid)
-            require(all(isinstance(x, list) for x in (comments, rules, runs)))
-            if require_lead:
-                latest = read("project", "get", project)
-                require(latest["workspace_id"] == ws and latest["id"] == project and not latest["archived_at"]
-                        and latest["lead_type"] == "agent" and latest["lead_id"] == actor
-                        and not c.get("archived_at") and c["status_category"] not in INACTIVE_CARDS)
-            result["cards"].append(inspect(c, lead, runs, rules, comments, current,
-                                           lead_type=p.get("lead_type"), actor=actor, source=source,
-                                           release=release, external=external))
-        except (KeyError, AttributeError, TypeError, ValueError, OSError, subprocess.SubprocessError) as exc:
-            result["unknown"].append([cid, type(exc).__name__])
+    try:
+        c = read("issue", "get", issue, "--fields", ISSUE_FIELDS)
+        require(c["id"] == issue and c["workspace_id"] == ws and c["project_id"] == project)
+        comments = read("issue", "comment", "list", issue)
+        rules = read("issue", "wakeup", "list", issue)
+        runs = read("issue", "runs", issue)
+        require(all(isinstance(x, list) for x in (comments, rules, runs)))
+        if require_lead:
+            latest = read("project", "get", project)
+            require(latest["workspace_id"] == ws and latest["id"] == project and not latest["archived_at"]
+                    and latest["lead_type"] == "agent" and latest["lead_id"] == actor
+                    and not c.get("archived_at") and c["status_category"] not in INACTIVE_CARDS)
+        result["cards"].append(inspect(c, lead, runs, rules, comments, current,
+                                       lead_type=p.get("lead_type"), actor=actor, source=source,
+                                       release=release, external=external))
+    except (KeyError, AttributeError, TypeError, ValueError, OSError, subprocess.SubprocessError) as exc:
+        result["unknown"].append([issue, type(exc).__name__])
     return result
 
 
@@ -519,7 +496,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workspace-id", type=UUID, required=True)
     parser.add_argument("--project", type=UUID, required=True)
-    parser.add_argument("--issue", type=UUID)
+    parser.add_argument("--issue", type=UUID, required=True)
     parser.add_argument("--current-run", type=UUID)
     parser.add_argument("--inspect-run", type=UUID, help="Read one Run's activity and queue without message bodies in the result")
     parser.add_argument("--require-project-lead", action="store_true",
@@ -532,12 +509,8 @@ def main():
     parser.add_argument("--candidate", help="Release SHA-256 or a unique prefix of at least eight hex digits")
     parser.add_argument("--check-at", help="Agreed check time with UTC offset")
     args = parser.parse_args()
-    if args.inspect_run and (not args.issue or args.current_run or args.source_comment or args.require_project_lead):
+    if args.inspect_run and (args.current_run or args.source_comment or args.require_project_lead):
         parser.error("--inspect-run requires --issue and cannot be combined with an exit or source check")
-    if args.current_run and not args.issue:
-        parser.error("--current-run requires --issue")
-    if args.source_comment and not args.issue:
-        parser.error("--source-comment requires --issue")
     external = None
     if args.wait_tier or args.wait_owner or args.external_ref is not None:
         if not (args.source_comment and args.wait_owner and re.fullmatch(r"\S+", args.external_ref or "")):
@@ -585,7 +558,7 @@ def main():
             result = run_progress(read, ws, str(args.project), str(args.issue), str(args.inspect_run),
                                   datetime.now(timezone.utc))
         else:
-            result = scan(read, ws, str(args.project), args.issue and str(args.issue), current,
+            result = scan(read, ws, str(args.project), str(args.issue), current,
                           actor=actor, source=args.source_comment and str(args.source_comment),
                           release=release, external=external, require_lead=args.require_project_lead)
         if args.require_project_lead:

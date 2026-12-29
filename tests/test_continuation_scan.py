@@ -189,7 +189,7 @@ class Scan(unittest.TestCase):
         def probe(read, *args, **kwargs):
             read("issue", "get", uid, "--fields", module["ISSUE_FIELDS"])
             return {"unknown": []}
-        args = ["scan", "--project", uid, "--workspace-id", uid]
+        args = ["scan", "--project", uid, "--workspace-id", uid, "--issue", uid]
         for error, code in [("unknown flag: --fields", 0), ("permission denied", 2)]:
             fail = subprocess.CalledProcessError(1, "multica", stderr=error)
             ok = subprocess.CompletedProcess([], 0, "{}", "")
@@ -433,27 +433,27 @@ class Scan(unittest.TestCase):
         with self.assertRaises(ValueError):
             inspect(CARD, "member", [], [], [dict(NOTE, parent_id="missing")], lead_type="member")
 
-    def test_paging_read_failure_does_not_hide_other_cards(self):
-        def read(*args):
-            self.assertIn(args[:2], {("project", "get"), ("issue", "list"), ("issue", "get"),
-                                     ("issue", "runs"), ("issue", "wakeup"), ("issue", "comment")})
-            if args[0] == "project":
-                return dict(id="p", workspace_id="ws", lead_id="lead", lead_type="agent", archived_at=None)
-            if args[1] == "list":
-                offset = int(args[args.index("--offset")+1])
-                return dict(issues=[dict(CARD, id="missing") if not offset else CARD],
-                            offset=offset, total=2, has_more=offset == 0)
-            if args[1] == "get":
-                self.assertEqual(args[3:], ("--fields", module["ISSUE_FIELDS"]))
-                if args[2] == "missing":
-                    raise OSError()
-                return CARD
-            return []
-        result = scan(read, "ws", "p")
-        self.assertEqual(result["unknown"], [["missing", "OSError"]])
+    def test_no_project_fanout_without_issue(self):
+        uid = "00000000-0000-4000-8000-000000000001"
+        args = ["scan", "--project", uid, "--workspace-id", uid]
+        with patch("sys.argv", args), patch("sys.stderr"), patch("subprocess.run") as run:
+            with self.assertRaises(SystemExit) as error:
+                module["main"]()
+            self.assertEqual(error.exception.code, 2)
+            run.assert_not_called()
+
+    def test_only_requested_issue_and_failure_is_explicit(self):
+        project = dict(id="p", workspace_id="ws", lead_id="lead", lead_type="agent", archived_at=None)
+        read = Mock(side_effect=[project, CARD, [], [], []])
+        result = scan(read, "ws", "p", "i")
         self.assertEqual(result["cards"][0]["id"], "i")
+        self.assertEqual([call.args for call in read.call_args_list], [
+            ("project", "get", "p"), ("issue", "get", "i", "--fields", module["ISSUE_FIELDS"]),
+            ("issue", "comment", "list", "i"), ("issue", "wakeup", "list", "i"), ("issue", "runs", "i")])
+        result = scan(Mock(side_effect=[project, OSError()]), "ws", "p", "missing")
+        self.assertEqual(result["unknown"], [["missing", "OSError"]])
         with self.assertRaises(ValueError):
-            scan(read, "ws", "other")
+            scan(Mock(return_value=project), "ws", "other", "i")
 
     def test_progress_is_local_to_each_branch(self):
         text = TEXT.replace("<!-- /coordination-checklist -->", """| d | 可交 | 待办 | - | - | 交出 | - |
